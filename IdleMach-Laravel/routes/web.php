@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\MachineController;
+use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -48,149 +52,179 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
     ->prefix('owner')
     ->name('owner.')
     ->group(function () {
-    Route::get('/dashboard', function () {
-        return view('owner.dashboard');
-    })->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('owner.dashboard');
+        })->name('dashboard');
 
-    Route::get('/company-profile', function () {
-        return view('owner.company-profile');
-    })->name('company-profile');
+        Route::get('/company-profile', function () {
+            return view('owner.company-profile');
+        })->name('company-profile');
 
-    Route::get('/machines', function () {
-        return view('owner.machines');
-    })->name('machines');
+        Route::patch('/company-profile', [CompanyProfileController::class, 'update'])->name('company-profile.update');
 
-    Route::get('/add-machine', function () {
-        return view('owner.add-machine');
-    })->name('add-machine');
+        Route::get('/machines', [MachineController::class, 'index'])->name('machines');
 
-    Route::get('/availability', function () {
-        return view('owner.availability');
-    })->name('availability');
+        Route::get('/machines/create', [MachineController::class, 'create'])->name('machines.create');
 
-    Route::get('/booking-requests', function () {
-        return view('owner.booking-requests');
-    })->name('booking-requests');
+        Route::post('/machines', [MachineController::class, 'store'])->name('machines.store');
 
-    Route::get('/accepted-bookings', function () {
-        return view('owner.accepted-bookings');
-    })->name('accepted-bookings');
+        Route::get('/machines/{machine}', [MachineController::class, 'show'])
+            ->whereNumber('machine')
+            ->name('machines.show');
 
-    Route::get('/ongoing-work', function () {
-        return view('owner.ongoing-work');
-    })->name('ongoing-work');
+        Route::get('/machines/{machine}/edit', [MachineController::class, 'edit'])
+            ->whereNumber('machine')
+            ->name('machines.edit');
 
-    Route::get('/completed-work', function () {
-        return view('owner.completed-work');
-    })->name('completed-work');
+        Route::patch('/machines/{machine}', [MachineController::class, 'update'])
+            ->whereNumber('machine')
+            ->name('machines.update');
 
-    Route::get('/earnings', function () {
-        return view('owner.earnings');
-    })->name('earnings');
+        Route::delete('/machines/{machine}', [MachineController::class, 'destroy'])
+            ->whereNumber('machine')
+            ->name('machines.destroy');
 
-    Route::get('/payment-history', function () {
-        return view('owner.payment-history');
-    })->name('payment-history');
+        Route::get('/add-machine', [MachineController::class, 'create'])->name('add-machine');
 
-    Route::get('/reviews', function () {
-        return view('owner.reviews');
-    })->name('reviews');
+        Route::get('/availability', function () {
+            return view('owner.availability');
+        })->name('availability');
 
-    Route::get('/notifications', function () {
-        return view('owner.notifications');
-    })->name('notifications');
+        Route::get('/booking-requests', function () {
+            return view('owner.booking-requests');
+        })->name('booking-requests');
 
-    Route::get('/profile', function () {
-        return view('owner.profile');
-    })->name('profile');
-});
+        Route::get('/accepted-bookings', function () {
+            return view('owner.accepted-bookings');
+        })->name('accepted-bookings');
+
+        Route::get('/ongoing-work', function () {
+            return view('owner.ongoing-work');
+        })->name('ongoing-work');
+
+        Route::get('/completed-work', function () {
+            return view('owner.completed-work');
+        })->name('completed-work');
+
+        Route::get('/earnings', function () {
+            return view('owner.earnings');
+        })->name('earnings');
+
+        Route::get('/payment-history', function () {
+            return view('owner.payment-history');
+        })->name('payment-history');
+
+        Route::get('/reviews', function () {
+            return view('owner.reviews');
+        })->name('reviews');
+
+        Route::get('/notifications', function () {
+            return view('owner.notifications');
+        })->name('notifications');
+
+        Route::get('/profile', function () {
+            return view('owner.profile');
+        })->name('profile');
+
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::patch('/password', [ChangePasswordController::class, 'update'])->name('password.update');
+    });
 
 Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
     ->prefix('buyer')
     ->name('buyer.')
     ->group(function () {
-    Route::get('/dashboard', function () {
-        return view('buyer.dashboard');
-    })->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('buyer.dashboard');
+        })->name('dashboard');
 
-    Route::get('/explore-machines', function () {
-        return view('buyer.explore-machines');
-    })->name('explore-machines');
+        Route::get('/explore-machines', function () {
+            return view('buyer.explore-machines');
+        })->name('explore-machines');
 
-    Route::get('/booking-requests', function () {
-        return view('buyer.booking-requests');
-    })->name('booking-requests');
+        Route::get('/booking-requests', function () {
+            return view('buyer.booking-requests');
+        })->name('booking-requests');
 
-    Route::get('/accepted-bookings', function () {
-        return view('buyer.accepted-bookings');
-    })->name('accepted-bookings');
+        Route::get('/accepted-bookings', function () {
+            return view('buyer.accepted-bookings');
+        })->name('accepted-bookings');
 
-    Route::get('/ongoing-work', function () {
-        return view('buyer.ongoing-work');
-    })->name('ongoing-work');
+        Route::get('/ongoing-work', function () {
+            return view('buyer.ongoing-work');
+        })->name('ongoing-work');
 
-    Route::get('/completed-bookings', function () {
-        return view('buyer.completed-bookings');
-    })->name('completed-bookings');
+        Route::get('/completed-bookings', function () {
+            return view('buyer.completed-bookings');
+        })->name('completed-bookings');
 
-    Route::get('/payments', function () {
-        return view('buyer.payments');
-    })->name('payments');
+        Route::get('/payments', function () {
+            return view('buyer.payments');
+        })->name('payments');
 
-    Route::get('/reviews', function () {
-        return view('buyer.reviews');
-    })->name('reviews');
+        Route::get('/reviews', function () {
+            return view('buyer.reviews');
+        })->name('reviews');
 
-    Route::get('/notifications', function () {
-        return view('buyer.notifications');
-    })->name('notifications');
+        Route::get('/notifications', function () {
+            return view('buyer.notifications');
+        })->name('notifications');
 
-    Route::get('/profile', function () {
-        return view('buyer.profile');
-    })->name('profile');
-});
+        Route::get('/profile', function () {
+            return view('buyer.profile');
+        })->name('profile');
+
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::patch('/password', [ChangePasswordController::class, 'update'])->name('password.update');
+    });
 
 Route::middleware(['auth', 'role:'.User::ROLE_ADMIN])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-    Route::get('/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('admin.dashboard');
+        })->name('dashboard');
 
-    Route::get('/users', function () {
-        return view('admin.users');
-    })->name('users');
+        Route::get('/users', function () {
+            return view('admin.users');
+        })->name('users');
 
-    Route::get('/machines', function () {
-        return view('admin.machines');
-    })->name('machines');
+        Route::get('/machines', function () {
+            return view('admin.machines');
+        })->name('machines');
 
-    Route::get('/machine-approvals', function () {
-        return view('admin.machine-approvals');
-    })->name('machine-approvals');
+        Route::get('/machine-approvals', function () {
+            return view('admin.machine-approvals');
+        })->name('machine-approvals');
 
-    Route::get('/bookings', function () {
-        return view('admin.bookings');
-    })->name('bookings');
+        Route::get('/bookings', function () {
+            return view('admin.bookings');
+        })->name('bookings');
 
-    Route::get('/payments', function () {
-        return view('admin.payments');
-    })->name('payments');
+        Route::get('/payments', function () {
+            return view('admin.payments');
+        })->name('payments');
 
-    Route::get('/reviews', function () {
-        return view('admin.reviews');
-    })->name('reviews');
+        Route::get('/reviews', function () {
+            return view('admin.reviews');
+        })->name('reviews');
 
-    Route::get('/reports', function () {
-        return view('admin.reports');
-    })->name('reports');
+        Route::get('/reports', function () {
+            return view('admin.reports');
+        })->name('reports');
 
-    Route::get('/business-rules', function () {
-        return view('admin.business-rules');
-    })->name('business-rules');
+        Route::get('/business-rules', function () {
+            return view('admin.business-rules');
+        })->name('business-rules');
 
-    Route::get('/profile', function () {
-        return view('admin.profile');
-    })->name('profile');
-});
+        Route::get('/profile', function () {
+            return view('admin.profile');
+        })->name('profile');
+
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::patch('/password', [ChangePasswordController::class, 'update'])->name('password.update');
+    });

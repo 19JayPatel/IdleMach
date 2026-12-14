@@ -1,4 +1,5 @@
-{{-- Shared owner prototype modals and notifications offcanvas. Included by the owner layout so every owner screen keeps the existing interactions. --}}
+{{-- Shared owner modals and notifications offcanvas. Included by the owner layout so every owner screen keeps the existing interactions. --}}
+@php($ownerCompany = auth()->user()?->company)
     <!-- ================= View machine modal ================= -->
     <div
       class="modal fade"
@@ -117,88 +118,191 @@
             ></button>
           </div>
           <div class="modal-body">
-            <form id="form-owner-edit-machine">
+            @php($editingMachine = $editingMachine ?? null)
+            <form
+              id="form-owner-edit-machine"
+              method="POST"
+              action="{{ $editingMachine ? route('owner.machines.update', $editingMachine) : '#' }}"
+            >
+              @csrf
+              @method('PATCH')
               <div class="row g-3">
                 <div class="col-12">
                   <p class="table-cell-subtext mb-0">
-                    Machine ID:
-                    <span class="table-cell-id" id="edit-m-id">M-1001</span>
+                    Machine code:
+                    <span class="table-cell-id" id="edit-m-id">{{ $editingMachine?->machine_code ?: '—' }}</span>
                   </p>
                 </div>
                 <div class="col-md-7">
-                  <label class="form-label" for="edit-m-name">Machine name</label>
+                  <label class="form-label form-required" for="edit-m-name">Machine name</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('name') is-invalid @enderror"
                     id="edit-m-name"
-                    name="machine_name"
+                    name="name"
                     type="text"
+                    value="{{ old('name', $editingMachine?->name) }}"
                     required
+                    aria-describedby="edit-m-name-error"
                   />
+                  <div class="invalid-feedback" id="edit-m-name-error">
+                    @error('name'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-5">
-                  <label class="form-label" for="edit-m-rate"
+                  <label class="form-label form-required" for="edit-m-type">Machine category</label>
+                  @php($currentType = old('machine_type', $editingMachine?->machine_type))
+                  <select
+                    class="form-select @error('machine_type') is-invalid @enderror"
+                    id="edit-m-type"
+                    name="machine_type"
+                    required
+                    aria-describedby="edit-m-type-error"
+                  >
+                    <option value="" disabled>Select category</option>
+                    @foreach (['CNC Turning', '3-Axis VMC', 'CNC Milling', 'Industrial Lathe', 'Fabrication', 'Other'] as $type)
+                      <option value="{{ $type }}" @selected($currentType === $type)>{{ $type }}</option>
+                    @endforeach
+                    @if ($currentType && ! in_array($currentType, ['CNC Turning', '3-Axis VMC', 'CNC Milling', 'Industrial Lathe', 'Fabrication', 'Other'], true))
+                      <option value="{{ $currentType }}" selected>{{ $currentType }}</option>
+                    @endif
+                  </select>
+                  <div class="invalid-feedback" id="edit-m-type-error">
+                    @error('machine_type'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="edit-m-brand">Brand</label>
+                  <input
+                    class="form-control @error('brand') is-invalid @enderror"
+                    id="edit-m-brand"
+                    name="brand"
+                    type="text"
+                    value="{{ old('brand', $editingMachine?->brand) }}"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="edit-m-model">Model</label>
+                  <input
+                    class="form-control @error('model') is-invalid @enderror"
+                    id="edit-m-model"
+                    name="model"
+                    type="text"
+                    value="{{ old('model', $editingMachine?->model) }}"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label form-required" for="edit-m-description">Description</label>
+                  <textarea
+                    class="form-control @error('description') is-invalid @enderror"
+                    id="edit-m-description"
+                    name="description"
+                    rows="3"
+                    required
+                    aria-describedby="edit-m-description-error"
+                  >{{ old('description', $editingMachine?->description) }}</textarea>
+                  <div class="invalid-feedback" id="edit-m-description-error">
+                    @error('description'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="edit-m-address">Address</label>
+                  <input
+                    class="form-control @error('address') is-invalid @enderror"
+                    id="edit-m-address"
+                    name="address"
+                    type="text"
+                    value="{{ old('address', $editingMachine?->address) }}"
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="edit-m-city">City</label>
+                  <input
+                    class="form-control @error('city') is-invalid @enderror"
+                    id="edit-m-city"
+                    name="city"
+                    type="text"
+                    value="{{ old('city', $editingMachine?->city) }}"
+                    required
+                    aria-describedby="edit-m-city-error"
+                  />
+                  <div class="invalid-feedback" id="edit-m-city-error">
+                    @error('city'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="edit-m-state">State</label>
+                  <input
+                    class="form-control @error('state') is-invalid @enderror"
+                    id="edit-m-state"
+                    name="state"
+                    type="text"
+                    value="{{ old('state', $editingMachine?->state) }}"
+                    required
+                    aria-describedby="edit-m-state-error"
+                  />
+                  <div class="invalid-feedback" id="edit-m-state-error">
+                    @error('state'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="edit-m-pincode">Pincode</label>
+                  <input
+                    class="form-control @error('pincode') is-invalid @enderror"
+                    id="edit-m-pincode"
+                    name="pincode"
+                    type="text"
+                    value="{{ old('pincode', $editingMachine?->pincode) }}"
+                    inputmode="numeric"
+                    maxlength="10"
+                    required
+                    aria-describedby="edit-m-pincode-error"
+                  />
+                  <div class="invalid-feedback" id="edit-m-pincode-error">
+                    @error('pincode'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label form-required" for="edit-m-rate"
                     >Hourly rate (&#8377;)</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('hourly_rate') is-invalid @enderror"
                     id="edit-m-rate"
                     name="hourly_rate"
                     type="number"
                     min="1"
-                    step="1"
+                    step="0.01"
+                    max="99999999.99"
+                    value="{{ old('hourly_rate', $editingMachine?->hourly_rate) }}"
                     required
+                    aria-describedby="edit-m-rate-error"
                   />
+                  <div class="invalid-feedback" id="edit-m-rate-error">
+                    @error('hourly_rate'){{ $message }}@enderror
+                  </div>
                 </div>
-                <div class="col-md-5">
-                  <label class="form-label" for="edit-m-capacity"
-                    >Available capacity (hrs/day)</label
-                  >
-                  <input
-                    class="form-control"
-                    id="edit-m-capacity"
-                    name="available_capacity"
-                    type="number"
-                    min="0"
-                    max="24"
-                    step="1"
-                    required
-                  />
-                </div>
-                <div class="col-12">
-                  <label class="form-label" for="edit-m-specs"
-                    >Specifications</label
-                  >
-                  <textarea
-                    class="form-control"
-                    id="edit-m-specs"
-                    name="specifications"
-                    rows="3"
-                  ></textarea>
-                </div>
-                <div class="col-12">
-                  <label class="form-label" for="edit-m-image"
-                    >Machine image</label
-                  >
+                <div class="col-md-7">
+                  <label class="form-label" for="edit-m-image">Machine image</label>
                   <input
                     class="form-control"
                     id="edit-m-image"
-                    name="machine_image"
                     type="file"
                     accept="image/*"
                     disabled
                     aria-describedby="edit-m-image-help"
                   />
-                  <p class="form-text" id="edit-m-image-help">
-                    File uploads are disabled. Existing project illustrations
-                    remain in use.
+                  <p class="form-text mb-0" id="edit-m-image-help">
+                    Image uploads are not part of this form. A project
+                    illustration remains in use.
                   </p>
                 </div>
               </div>
               <div class="dashboard-demo-banner mb-0 mt-3" role="note">
                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 <div>
-                  Saving updates only this page&rsquo;s data. Status, approval,
-                  and marketplace state are not changed by this form.
+                  Approval and operational status are separate and are not
+                  changed by this form. Only an administrator can approve a
+                  machine.
                 </div>
               </div>
             </form>
@@ -253,139 +357,183 @@
             <div class="im-alert im-alert-info mb-3" role="note">
               <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
               <div>
-                A new listing starts as <code>pending</code>. Only approved
-                machines appear in the marketplace; activation is a separate
-                step. Nothing is uploaded or saved to a database.
+                A new listing starts as <code>pending</code> and inactive. Only
+                approved machines appear in the marketplace; activation is a
+                separate step after approval.
               </div>
             </div>
-            <form id="form-add-machine">
+            <form id="form-add-machine" method="POST" action="{{ route('owner.machines.store') }}">
+              @csrf
               <div class="row g-3">
                 <div class="col-md-7">
                   <label class="form-label form-required" for="add-m-name"
                     >Machine name</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('name') is-invalid @enderror"
                     id="add-m-name"
-                    name="machine_name"
+                    name="name"
                     type="text"
+                    value="{{ old('name') }}"
                     placeholder="Example: Haas CNC Turning Machine ST-20"
                     required
+                    aria-describedby="add-m-name-error"
                   />
+                  <div class="invalid-feedback" id="add-m-name-error">
+                    @error('name'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-5">
                   <label class="form-label form-required" for="add-m-type"
                     >Machine type</label
                   >
-                  <select class="form-select" id="add-m-type" name="machine_type" required>
+                  <select
+                    class="form-select @error('machine_type') is-invalid @enderror"
+                    id="add-m-type"
+                    name="machine_type"
+                    required
+                    aria-describedby="add-m-type-error"
+                  >
                     <option value="" selected disabled>Select machine type</option>
-                    <option value="CNC Turning">CNC Turning</option>
-                    <option value="3-Axis VMC">3-Axis VMC</option>
-                    <option value="CNC Milling">CNC Milling</option>
-                    <option value="Industrial Lathe">Industrial Lathe</option>
-                    <option value="Fabrication">Fabrication</option>
-                    <option value="Other">Other</option>
+                    @foreach (['CNC Turning', '3-Axis VMC', 'CNC Milling', 'Industrial Lathe', 'Fabrication', 'Other'] as $type)
+                      <option value="{{ $type }}" @selected(old('machine_type') === $type)>{{ $type }}</option>
+                    @endforeach
                   </select>
+                  <div class="invalid-feedback" id="add-m-type-error">
+                    @error('machine_type'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label" for="add-m-brand">Brand</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('brand') is-invalid @enderror"
                     id="add-m-brand"
                     name="brand"
                     type="text"
+                    value="{{ old('brand') }}"
                     placeholder="Example: Haas"
                   />
                 </div>
                 <div class="col-md-6">
                   <label class="form-label" for="add-m-model">Model</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('model') is-invalid @enderror"
                     id="add-m-model"
                     name="model"
                     type="text"
+                    value="{{ old('model') }}"
                     placeholder="Example: ST-20"
                   />
                 </div>
+                <div class="col-12">
+                  <label class="form-label form-required" for="add-m-description"
+                    >Description</label
+                  >
+                  <textarea
+                    class="form-control @error('description') is-invalid @enderror"
+                    id="add-m-description"
+                    name="description"
+                    rows="2"
+                    required
+                    aria-describedby="add-m-description-error"
+                    placeholder="Describe the machine, the work it performs, and the materials it handles."
+                  >{{ old('description') }}</textarea>
+                  <div class="invalid-feedback" id="add-m-description-error">
+                    @error('description'){{ $message }}@enderror
+                  </div>
+                </div>
                 <div class="col-md-6">
-                  <label class="form-label" for="add-m-rate"
+                  <label class="form-label" for="add-m-address">Address</label>
+                  <input
+                    class="form-control @error('address') is-invalid @enderror"
+                    id="add-m-address"
+                    name="address"
+                    type="text"
+                    value="{{ old('address') }}"
+                    placeholder="Example: GIDC Industrial Estate, Unit 4"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label form-required" for="add-m-rate"
                     >Hourly rate (&#8377;)</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('hourly_rate') is-invalid @enderror"
                     id="add-m-rate"
                     name="hourly_rate"
                     type="number"
                     min="1"
-                    step="1"
+                    step="0.01"
+                    max="99999999.99"
+                    value="{{ old('hourly_rate') }}"
                     placeholder="850"
+                    required
+                    aria-describedby="add-m-rate-error"
                   />
+                  <div class="invalid-feedback" id="add-m-rate-error">
+                    @error('hourly_rate'){{ $message }}@enderror
+                  </div>
                 </div>
-                <div class="col-md-6">
-                  <label class="form-label" for="add-m-capacity"
-                    >Available capacity (hrs/day)</label
-                  >
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="add-m-city">City</label>
                   <input
-                    class="form-control"
-                    id="add-m-capacity"
-                    name="available_capacity"
-                    type="number"
-                    min="0"
-                    max="24"
-                    step="1"
-                    placeholder="4"
-                  />
-                </div>
-                <div class="col-12">
-                  <label class="form-label" for="add-m-envelope"
-                    >Work envelope</label
-                  >
-                  <input
-                    class="form-control"
-                    id="add-m-envelope"
-                    name="work_envelope"
+                    class="form-control @error('city') is-invalid @enderror"
+                    id="add-m-city"
+                    name="city"
                     type="text"
-                    placeholder="Max Dia: 320 mm Â· Max Length: 500 mm"
+                    value="{{ old('city') }}"
+                    required
+                    aria-describedby="add-m-city-error"
                   />
+                  <div class="invalid-feedback" id="add-m-city-error">
+                    @error('city'){{ $message }}@enderror
+                  </div>
                 </div>
-                <div class="col-12">
-                  <label class="form-label" for="add-m-specs"
-                    >Specifications</label
-                  >
-                  <textarea
-                    class="form-control"
-                    id="add-m-specs"
-                    name="specifications"
-                    rows="2"
-                    placeholder="Owner-provided control, spindle, accuracy, and table details."
-                  ></textarea>
-                </div>
-                <div class="col-12">
-                  <label class="form-label" for="add-m-materials">Materials</label>
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="add-m-state">State</label>
                   <input
-                    class="form-control"
-                    id="add-m-materials"
-                    name="materials"
+                    class="form-control @error('state') is-invalid @enderror"
+                    id="add-m-state"
+                    name="state"
                     type="text"
-                    placeholder="Mild Steel, Aluminium 6061, Brass"
+                    value="{{ old('state') }}"
+                    required
+                    aria-describedby="add-m-state-error"
                   />
+                  <div class="invalid-feedback" id="add-m-state-error">
+                    @error('state'){{ $message }}@enderror
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label form-required" for="add-m-pincode">Pincode</label>
+                  <input
+                    class="form-control @error('pincode') is-invalid @enderror"
+                    id="add-m-pincode"
+                    name="pincode"
+                    type="text"
+                    value="{{ old('pincode') }}"
+                    inputmode="numeric"
+                    maxlength="10"
+                    required
+                    aria-describedby="add-m-pincode-error"
+                  />
+                  <div class="invalid-feedback" id="add-m-pincode-error">
+                    @error('pincode'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-12">
-                  <label class="form-label" for="add-m-image"
-                    >Machine image</label
-                  >
+                  <label class="form-label" for="add-m-image">Machine image</label>
                   <input
                     class="form-control"
                     id="add-m-image"
-                    name="machine_image"
                     type="file"
                     accept="image/*"
                     disabled
                     aria-describedby="add-m-image-help"
                   />
-                  <p class="form-text" id="add-m-image-help">
-                    File upload is disabled. A project illustration is shown
-                    instead.
+                  <p class="form-text mb-0" id="add-m-image-help">
+                    Image uploads are not part of this step. A project
+                    illustration is shown instead.
                   </p>
                 </div>
               </div>
@@ -972,109 +1120,157 @@
                 Owner account
               </span>
             </div>
-            <form id="form-owner-company-profile">
+            <form id="form-owner-company-profile" method="POST" action="{{ route('owner.company-profile.update') }}">
+              @csrf
+              @method('PATCH')
               <div class="row g-3">
                 <div class="col-md-7">
-                  <label class="form-label" for="company-name"
+                  <label class="form-label form-required" for="company-name"
                     >Company name</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('company_name') is-invalid @enderror"
                     id="company-name"
                     name="company_name"
                     type="text"
-                    value="Patel Engineering"
+                    value="{{ old('company_name', $ownerCompany?->company_name) }}"
+                    required
+                    aria-describedby="company-name-error"
                   />
+                  <div class="invalid-feedback" id="company-name-error">
+                    @error('company_name'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-5">
-                  <label class="form-label" for="company-contact"
-                    >Contact person</label
-                  >
+                  <label class="form-label" for="company-gst">GST number</label>
                   <input
-                    class="form-control"
-                    id="company-contact"
-                    name="contact_person"
+                    class="form-control @error('gst_number') is-invalid @enderror"
+                    id="company-gst"
+                    name="gst_number"
                     type="text"
-                    value="Nilesh Patel"
+                    value="{{ old('gst_number', $ownerCompany?->gst_number) }}"
+                    autocomplete="off"
+                    aria-describedby="company-gst-help company-gst-error"
                   />
+                  <p class="form-text" id="company-gst-help">
+                    Optional. Must be unique across companies.
+                  </p>
+                  <div class="invalid-feedback" id="company-gst-error">
+                    @error('gst_number'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label" for="company-email"
+                  <label class="form-label form-required" for="company-email"
                     >Email</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('email') is-invalid @enderror"
                     id="company-email"
                     name="email"
                     type="email"
-                    value="owner@example.test"
+                    value="{{ old('email', $ownerCompany?->email) }}"
                     autocomplete="off"
+                    required
+                    aria-describedby="company-email-error"
                   />
+                  <div class="invalid-feedback" id="company-email-error">
+                    @error('email'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label" for="company-phone"
+                  <label class="form-label form-required" for="company-phone"
                     >Phone</label
                   >
                   <input
-                    class="form-control"
+                    class="form-control @error('phone') is-invalid @enderror"
                     id="company-phone"
                     name="phone"
                     type="tel"
-                    value="+91 00000 00000"
+                    value="{{ old('phone', $ownerCompany?->phone) }}"
                     autocomplete="off"
+                    required
+                    aria-describedby="company-phone-error"
                   />
+                  <div class="invalid-feedback" id="company-phone-error">
+                    @error('phone'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-12">
-                  <label class="form-label" for="company-address">Address</label>
+                  <label class="form-label form-required" for="company-address">Address</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('address') is-invalid @enderror"
                     id="company-address"
                     name="address"
                     type="text"
-                    value="Plot 42, GIDC Industrial Estate"
+                    value="{{ old('address', $ownerCompany?->address) }}"
+                    required
+                    aria-describedby="company-address-error"
                   />
+                  <div class="invalid-feedback" id="company-address-error">
+                    @error('address'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label" for="company-city">City</label>
+                  <label class="form-label form-required" for="company-city">City</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('city') is-invalid @enderror"
                     id="company-city"
                     name="city"
                     type="text"
-                    value="Rajkot"
+                    value="{{ old('city', $ownerCompany?->city) }}"
+                    required
+                    aria-describedby="company-city-error"
                   />
+                  <div class="invalid-feedback" id="company-city-error">
+                    @error('city'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label" for="company-state">State</label>
+                  <label class="form-label form-required" for="company-state">State</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('state') is-invalid @enderror"
                     id="company-state"
                     name="state"
                     type="text"
-                    value="Gujarat"
+                    value="{{ old('state', $ownerCompany?->state) }}"
+                    required
+                    aria-describedby="company-state-error"
                   />
+                  <div class="invalid-feedback" id="company-state-error">
+                    @error('state'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label" for="company-pincode">Pincode</label>
+                  <label class="form-label form-required" for="company-pincode">Pincode</label>
                   <input
-                    class="form-control"
+                    class="form-control @error('pincode') is-invalid @enderror"
                     id="company-pincode"
                     name="pincode"
                     type="text"
-                    value="360004"
+                    value="{{ old('pincode', $ownerCompany?->pincode) }}"
                     inputmode="numeric"
+                    maxlength="10"
+                    required
+                    aria-describedby="company-pincode-error"
                   />
+                  <div class="invalid-feedback" id="company-pincode-error">
+                    @error('pincode'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-12">
                   <label class="form-label" for="company-description"
                     >Business description</label
                   >
                   <textarea
-                    class="form-control"
+                    class="form-control @error('description') is-invalid @enderror"
                     id="company-description"
                     name="description"
                     rows="3"
-                  >Precision CNC turning and milling workshop serving industrial buyers with unused daily capacity.</textarea>
+                    aria-describedby="company-description-error"
+                  >{{ old('description', $ownerCompany?->description) }}</textarea>
+                  <div class="invalid-feedback" id="company-description-error">
+                    @error('description'){{ $message }}@enderror
+                  </div>
                 </div>
                 <div class="col-12">
                   <label class="form-label" for="company-logo"
@@ -1090,16 +1286,8 @@
                     aria-describedby="company-logo-help"
                   />
                   <p class="form-text" id="company-logo-help">
-                    File uploads are disabled. No profile information is stored
-                    or transmitted.
+                    Logo uploads are disabled. This placeholder is unchanged.
                   </p>
-                </div>
-              </div>
-              <div class="dashboard-demo-banner mb-0 mt-3" role="note">
-                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                <div>
-                  Do not enter real personal, financial, or registration
-                  information. Saving changes is local to this page.
                 </div>
               </div>
             </form>

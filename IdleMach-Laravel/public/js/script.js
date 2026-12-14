@@ -2318,61 +2318,62 @@
       }
     };
 
-    // View Machine Modal
-    var ownerViewMachineModalEl = document.getElementById("modal-owner-view-machine");
-    var ownerViewMachineModal = ownerViewMachineModalEl && window.bootstrap ? new window.bootstrap.Modal(ownerViewMachineModalEl) : null;
-
-    function bindOwnerMachineViewButtons() {
-      document.querySelectorAll("[data-action='owner-view-machine']").forEach(function (btn) {
-        btn.onclick = function () {
-          var id = btn.getAttribute("data-machine-id");
-          var m = ownerMachines[id];
-          if (!m) return;
-
-          document.getElementById("ovm-id").textContent = m.id;
-          document.getElementById("ovm-title").textContent = m.name;
-          document.getElementById("ovm-type").textContent = m.type;
-          document.getElementById("ovm-brand-model").textContent = m.brand + " (" + m.model + ")";
-          document.getElementById("ovm-location").textContent = m.location;
-          document.getElementById("ovm-rate").textContent = m.rate;
-          document.getElementById("ovm-capacity").textContent = m.capacity;
-          document.getElementById("ovm-envelope").textContent = m.envelope;
-          document.getElementById("ovm-specs").textContent = m.specs;
-          document.getElementById("ovm-materials").textContent = m.materials;
-
-          var badge = document.getElementById("ovm-status-badge");
-          if (badge) {
-            badge.className = "status-badge status-" + m.status;
-            var icon = m.status === "active" ? "fa-circle-check" : (m.status === "pending" ? "fa-clock" : (m.status === "maintenance" ? "fa-wrench" : "fa-circle-pause"));
-            badge.innerHTML = '<i class="fa-solid ' + icon + '" aria-hidden="true"></i> ' + m.status.toUpperCase();
-          }
-
-          if (ownerViewMachineModal) {
-            ownerViewMachineModal.show();
-          }
-        };
-      });
-    }
-    bindOwnerMachineViewButtons();
-
-    // Edit Machine Modal
+    // Edit Machine Modal (server-backed form).
     var ownerEditMachineModalEl = document.getElementById("modal-owner-edit-machine");
     var ownerEditMachineModal = ownerEditMachineModalEl && window.bootstrap ? new window.bootstrap.Modal(ownerEditMachineModalEl) : null;
-    var currentEditingMachineId = null;
+
+    var ownerMachineTypeOptions = ["CNC Turning", "3-Axis VMC", "CNC Milling", "Industrial Lathe", "Fabrication", "Other"];
+
+    function setOwnerMachineType(value) {
+      var select = document.getElementById("edit-m-type");
+      if (!select) return;
+
+      if (value && ownerMachineTypeOptions.indexOf(value) === -1) {
+        var existing = Array.prototype.find.call(select.options, function (option) {
+          return option.value === value;
+        });
+
+        if (!existing) {
+          var option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          select.appendChild(option);
+        }
+      }
+
+      select.value = value || "";
+    }
 
     function bindOwnerMachineEditButtons() {
       document.querySelectorAll("[data-action='owner-edit-machine']").forEach(function (btn) {
         btn.onclick = function () {
-          var id = btn.getAttribute("data-machine-id");
-          var m = ownerMachines[id];
-          if (!m) return;
-          currentEditingMachineId = id;
+          var form = document.getElementById("form-owner-edit-machine");
+          if (!form) return;
 
-          document.getElementById("edit-m-id").textContent = m.id;
-          document.getElementById("edit-m-name").value = m.name;
-          document.getElementById("edit-m-rate").value = m.rate.replace(/[^0-9]/g, "");
-          document.getElementById("edit-m-capacity").value = m.capacity.replace(/[^0-9]/g, "") || "4";
-          document.getElementById("edit-m-specs").value = m.specs;
+          var updateUrl = btn.getAttribute("data-update-url");
+          form.setAttribute("action", updateUrl || "#");
+
+          var code = document.getElementById("edit-m-id");
+          if (code) code.textContent = btn.getAttribute("data-machine-code") || "—";
+
+          var fieldMap = {
+            "edit-m-name": btn.getAttribute("data-name") || "",
+            "edit-m-brand": btn.getAttribute("data-brand") || "",
+            "edit-m-model": btn.getAttribute("data-model") || "",
+            "edit-m-description": btn.getAttribute("data-description") || "",
+            "edit-m-address": btn.getAttribute("data-address") || "",
+            "edit-m-city": btn.getAttribute("data-city") || "",
+            "edit-m-state": btn.getAttribute("data-state") || "",
+            "edit-m-pincode": btn.getAttribute("data-pincode") || "",
+            "edit-m-rate": btn.getAttribute("data-hourly-rate") || ""
+          };
+
+          Object.keys(fieldMap).forEach(function (id) {
+            var field = document.getElementById(id);
+            if (field) field.value = fieldMap[id];
+          });
+
+          setOwnerMachineType(btn.getAttribute("data-machine-type") || "");
 
           if (ownerEditMachineModal) {
             ownerEditMachineModal.show();
@@ -2382,40 +2383,17 @@
     }
     bindOwnerMachineEditButtons();
 
-    var formEditMachine = document.getElementById("form-owner-edit-machine");
-    if (formEditMachine) {
-      formEditMachine.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (!currentEditingMachineId) return;
+    // A validation redirect renders server-side old() values in the modal.
+    var ownerEditAutoOpen = document.getElementById("owner-edit-auto-open");
+    if (ownerEditAutoOpen && ownerEditMachineModal) {
+      ownerEditMachineModal.show();
+    }
 
-        var m = ownerMachines[currentEditingMachineId];
-        if (m) {
-          m.name = document.getElementById("edit-m-name").value.trim() || m.name;
-          var newRate = document.getElementById("edit-m-rate").value.trim();
-          if (newRate) m.rate = "₹" + newRate + "/hr";
-          var newCap = document.getElementById("edit-m-capacity").value.trim();
-          if (newCap) m.capacity = newCap + " hrs/day";
-          m.specs = document.getElementById("edit-m-specs").value.trim() || m.specs;
-
-          var row = document.querySelector("tr[data-owner-machine-id='" + currentEditingMachineId + "']");
-          if (row) {
-            var titleEl = row.querySelector(".table-cell-title");
-            if (titleEl) titleEl.textContent = m.name;
-            var rateEl = row.querySelector(".machine-rate-text");
-            if (rateEl) rateEl.textContent = m.rate;
-            var capEl = row.querySelector(".machine-capacity-text");
-            if (capEl) capEl.textContent = m.capacity;
-          }
-        }
-
-        if (ownerEditMachineModal) {
-          ownerEditMachineModal.hide();
-        }
-
-        updateOwnerAvailableCapacity();
-        showPreviewNotice("Machine " + currentEditingMachineId + " details updated locally. No database modified.");
-        currentEditingMachineId = null;
-      });
+    var ownerAddMachineModalEl = document.getElementById("modal-add-machine");
+    var ownerAddMachineModal = ownerAddMachineModalEl && window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(ownerAddMachineModalEl) : null;
+    var ownerAddAutoOpen = document.getElementById("owner-add-auto-open");
+    if (ownerAddAutoOpen && ownerAddMachineModal) {
+      ownerAddMachineModal.show();
     }
 
     // Toggle Active / Deactivate Machine
@@ -2501,100 +2479,7 @@
     }
     bindOwnerMachineToggleButtons();
 
-    // Add Machine Modal & Form Handling
-    var addMachineModalEl = document.getElementById("modal-add-machine");
-    var addMachineModal = addMachineModalEl && window.bootstrap ? new window.bootstrap.Modal(addMachineModalEl) : null;
-    var formAddMachine = document.getElementById("form-add-machine");
-    var totalMachinesCount = 5;
-    var pendingApprovalsCount = 1;
-
-    if (formAddMachine) {
-      formAddMachine.addEventListener("submit", function (e) {
-        e.preventDefault();
-
-        var name = document.getElementById("add-m-name").value.trim();
-        var type = document.getElementById("add-m-type").value;
-        var brand = document.getElementById("add-m-brand").value.trim() || "Custom";
-        var model = document.getElementById("add-m-model").value.trim() || "Standard";
-        var rate = document.getElementById("add-m-rate").value.trim() || "850";
-        var capacity = document.getElementById("add-m-capacity").value.trim() || "4";
-        var envelope = document.getElementById("add-m-envelope").value.trim() || "Standard workshop envelope";
-        var specs = document.getElementById("add-m-specs").value.trim() || "Standard precision specifications provided.";
-        var materials = document.getElementById("add-m-materials").value.trim() || "Mild Steel, Aluminium";
-
-        /* Required fields and numeric ranges are checked by form-validation.js
-           before this prototype-only insert runs. */
-
-        var newId = "M-100" + (totalMachinesCount + 1);
-        ownerMachines[newId] = {
-          id: newId,
-          name: name,
-          type: type,
-          brand: brand,
-          model: model,
-          location: "Rajkot, Gujarat",
-          rate: "₹" + rate + "/hr",
-          capacity: capacity + " hrs/day",
-          envelope: envelope,
-          specs: specs,
-          materials: materials,
-          approved: false,
-          status: "pending"
-        };
-
-        // Add new row to table
-        var tbody = document.querySelector("#my-machines-table tbody");
-        if (tbody) {
-          var tr = document.createElement("tr");
-          tr.setAttribute("data-owner-machine-id", newId);
-          var safeName = escapeOwnerHtml(name);
-          var safeType = escapeOwnerHtml(type);
-          var safeBrand = escapeOwnerHtml(brand);
-          var safeModel = escapeOwnerHtml(model);
-          var safeRate = escapeOwnerHtml(rate);
-          var safeCapacity = escapeOwnerHtml(capacity);
-
-          tr.innerHTML = '<td><div class="machine-name-cell">' +
-            '<img class="machine-thumb" src="assets/images/machine-turning.svg" alt="Machine illustration." width="48" height="48" loading="lazy" />' +
-            '<div><p class="table-cell-title mb-0">' + safeName + '</p>' +
-            '<span class="table-cell-subtext d-block">' + safeBrand + ' (' + safeModel + ')</span>' +
-            '<span class="table-cell-id">ID: ' + newId + ' &middot; Just added</span>' +
-            '</div></div></td>' +
-            '<td><span class="badge bg-light text-dark border mb-1">' + safeType + '</span><span class="table-cell-subtext d-block">Process: ' + safeType + '</span></td>' +
-            '<td>Rajkot, Gujarat</td>' +
-            '<td><div class="fw-semibold text-dark machine-rate-text">&#8377;' + safeRate + '/hr</div><div class="table-cell-subtext machine-capacity-text">' + safeCapacity + ' hrs/day</div></td>' +
-            '<td class="machine-status-cell"><span class="status-badge status-pending"><i class="fa-regular fa-clock me-1" aria-hidden="true"></i> Pending Approval</span></td>' +
-            '<td class="machine-actions-cell"><div class="table-actions">' +
-            '<button class="btn-im btn-im-outline btn-im-sm" type="button" data-action="owner-view-machine" data-machine-id="' + newId + '"><i class="fa-solid fa-eye me-1" aria-hidden="true"></i><span>View</span></button> ' +
-            '<button class="btn-im btn-im-outline btn-im-sm" type="button" data-action="owner-edit-machine" data-machine-id="' + newId + '"><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i><span>Edit</span></button> ' +
-            '<button class="btn-im btn-im-outline btn-im-sm" type="button" disabled title="Awaiting admin approval"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i><span>Pending</span></button>' +
-            '</div></td>';
-          tbody.appendChild(tr);
-        }
-
-        totalMachinesCount++;
-        pendingApprovalsCount++;
-
-        var statTotal = document.getElementById("stat-owner-total-machines");
-        if (statTotal) statTotal.textContent = totalMachinesCount;
-        var statPending = document.getElementById("stat-owner-pending-approvals");
-        if (statPending) statPending.textContent = pendingApprovalsCount;
-
-        updateOwnerAvailableCapacity();
-
-        formAddMachine.reset();
-        if (addMachineModal) {
-          addMachineModal.hide();
-        }
-
-        // Rebind buttons
-        bindOwnerMachineViewButtons();
-        bindOwnerMachineEditButtons();
-        bindOwnerMachineToggleButtons();
-
-        showPreviewNotice("Machine " + newId + " (" + name + ") submitted for admin approval with status 'pending'. Only approved machines appear in marketplace. No database modified.");
-      });
-    }
+    // Add machine forms submit directly to MachineController; no prototype handler.
 
     // Sample Booking Requests Store (Phase 3.2 Owner)
     var sampleOwnerRequests = {
@@ -3118,17 +3003,6 @@
         }
       };
     });
-
-    var formProfile = document.getElementById("form-owner-company-profile");
-    if (formProfile) {
-      formProfile.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (companyProfileModal) {
-          companyProfileModal.hide();
-        }
-        showPreviewNotice("Company profile updated locally for Patel Engineering. No database modified.");
-      });
-    }
 
   }
 

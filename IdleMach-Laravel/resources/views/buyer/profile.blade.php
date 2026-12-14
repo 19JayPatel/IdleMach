@@ -2,7 +2,7 @@
 
 @section('title', 'Profile Management — IdleMach Buyer')
 
-@section('meta_description', 'IdleMach buyer profile management with profile image placeholder, full name, email, phone, account information, and password management interface. Frontend prototype only.')
+@section('meta_description', 'IdleMach buyer profile management with editable full name and email, profile image placeholder, account information, and password management interface.')
 
 @section('page_title', 'Profile Management')
 
@@ -49,7 +49,7 @@
                     aria-hidden="true"
                     >AA</span
                   >
-                  <h3 class="h5 mb-1">Rajesh Sharma</h3>
+                  <h3 class="h5 mb-1">{{ auth()->user()->name }}</h3>
                   <p class="table-cell-subtext mb-2">Buyer</p>
                   <span class="status-badge status-active">
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
@@ -57,7 +57,7 @@
                   </span>
                   <dl class="row gy-2 mt-4 mb-0 text-start">
                     <dt class="col-5 text-muted fw-normal">Email</dt>
-                    <dd class="col-7 mb-0">rajesh.sharma@example.com</dd>
+                    <dd class="col-7 mb-0">{{ auth()->user()->email }}</dd>
 
                     <dt class="col-5 text-muted fw-normal">Phone</dt>
                     <dd class="col-7 mb-0">Not provided</dd>
@@ -87,34 +87,72 @@
                   </h2>
                 </div>
                 <div class="dashboard-card-body">
-                  <form id="buyer-profile-form">
+                  <form
+                    id="buyer-profile-form"
+                    method="POST"
+                    action="{{ route('buyer.profile.update') }}"
+                    data-original-email="{{ auth()->user()->email }}"
+                  >
+                    @csrf
+                    @method('PATCH')
                     <div class="row g-3">
                       <div class="col-md-6">
                         <label class="form-label form-required" for="buyer-profile-full-name"
                           >Full name</label
                         >
                         <input
-                          class="form-control"
+                          class="form-control @error('name') is-invalid @enderror"
                           id="buyer-profile-full-name"
-                          name="full_name"
+                          name="name"
                           type="text"
-                          value="Rajesh Sharma"
+                          value="{{ old('name', auth()->user()->name) }}"
                           required
+                          aria-describedby="buyer-profile-full-name-error"
                         />
+                        <div class="invalid-feedback" id="buyer-profile-full-name-error">
+                          @error('name'){{ $message }}@enderror
+                        </div>
                       </div>
                       <div class="col-md-6">
                         <label class="form-label form-required" for="buyer-profile-email"
                           >Email address</label
                         >
                         <input
-                          class="form-control"
+                          class="form-control @error('email') is-invalid @enderror"
                           id="buyer-profile-email"
                           name="email"
                           type="email"
-                          value="rajesh.sharma@example.com"
+                          value="{{ old('email', auth()->user()->email) }}"
                           autocomplete="off"
                           required
+                          aria-describedby="buyer-profile-email-error"
                         />
+                        <div class="invalid-feedback" id="buyer-profile-email-error">
+                          @error('email'){{ $message }}@enderror
+                        </div>
+                      </div>
+                      <div
+                        class="col-md-6"
+                        id="buyer-current-password-field"
+                        @if(! $errors->has('current_password')) hidden @endif
+                      >
+                        <label class="form-label form-required" for="buyer-current-password"
+                          >Current password</label
+                        >
+                        <input
+                          class="form-control @error('current_password') is-invalid @enderror"
+                          id="buyer-current-password"
+                          name="current_password"
+                          type="password"
+                          autocomplete="current-password"
+                          data-validation="required"
+                          data-error-required="Enter your current password to change your email address."
+                          aria-describedby="buyer-current-password-error"
+                        />
+                        <p class="form-text">Required only when changing your email address.</p>
+                        <div class="invalid-feedback" id="buyer-current-password-error">
+                          @error('current_password'){{ $message }}@enderror
+                        </div>
                       </div>
                       <div class="col-md-6">
                         <label class="form-label" for="buyer-profile-phone"
@@ -123,7 +161,6 @@
                         <input
                           class="form-control"
                           id="buyer-profile-phone"
-                          name="phone"
                           type="tel"
                           value=""
                           placeholder="Not provided"
@@ -148,18 +185,25 @@
                         </p>
                       </div>
                     </div>
-                    <div
-                      class="im-alert im-alert-success mt-3 mb-0"
-                      id="buyer-profile-feedback"
-                      role="status"
-                      hidden
-                    >
-                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                      <div>
-                        Personal details updated locally for this preview. No
-                        account record was changed.
+                    @if (session('status'))
+                      <div class="im-alert im-alert-success mt-3 mb-0" role="status">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <div>{{ session('status') }}</div>
                       </div>
-                    </div>
+                    @endif
+                    @if ($errors->any())
+                      <div class="im-alert im-alert-danger mt-3 mb-0" role="alert">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <div>
+                          <p class="mb-1 fw-semibold">Please correct the following:</p>
+                          <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                              <li>{{ $error }}</li>
+                            @endforeach
+                          </ul>
+                        </div>
+                      </div>
+                    @endif
                     <div class="d-flex flex-wrap gap-2 mt-3">
                       <button class="btn-im btn-im-primary" type="submit">
                         <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
@@ -182,26 +226,38 @@
                   <span class="stat-demo-badge">Prototype only</span>
                 </div>
                 <div class="dashboard-card-body">
-                  <form id="buyer-password-form">
+                  <form
+                    id="buyer-password-form"
+                    method="POST"
+                    action="{{ route('buyer.password.update') }}"
+                  >
+                    @csrf
+                    @method('PATCH')
                     <div class="row g-3">
                       <div class="col-12">
-                        <label class="form-label" for="buyer-profile-current-password"
+                        <label class="form-label form-required" for="buyer-profile-current-password"
                           >Current password</label
                         >
                         <input
-                          class="form-control"
+                          class="form-control @error('current_password') is-invalid @enderror"
                           id="buyer-profile-current-password"
                           name="current_password"
                           type="password"
-                          autocomplete="off"
+                          autocomplete="current-password"
+                          data-validation="required"
+                          data-error-required="Enter your current password."
+                          aria-describedby="buyer-profile-current-password-error"
                         />
+                        <div class="invalid-feedback" id="buyer-profile-current-password-error">
+                          @error('current_password'){{ $message }}@enderror
+                        </div>
                       </div>
                       <div class="col-md-6">
                         <label class="form-label form-required" for="buyer-profile-new-password"
                           >New password</label
                         >
                         <input
-                          class="form-control"
+                          class="form-control @error('new_password') is-invalid @enderror"
                           id="buyer-profile-new-password"
                           name="new_password"
                           type="password"
@@ -212,7 +268,9 @@
                           aria-describedby="buyer-profile-new-password-error"
                           required
                         />
-                        <div class="invalid-feedback" id="buyer-profile-new-password-error"></div>
+                        <div class="invalid-feedback" id="buyer-profile-new-password-error">
+                          @error('new_password'){{ $message }}@enderror
+                        </div>
                       </div>
                       <div class="col-md-6">
                         <label
@@ -221,7 +279,7 @@
                           >Confirm new password</label
                         >
                         <input
-                          class="form-control"
+                          class="form-control @error('confirm_password') is-invalid @enderror"
                           id="buyer-profile-confirm-password"
                           name="confirm_password"
                           type="password"
@@ -233,21 +291,32 @@
                           aria-describedby="buyer-profile-confirm-password-error"
                           required
                         />
-                        <div class="invalid-feedback" id="buyer-profile-confirm-password-error"></div>
+                        <div class="invalid-feedback" id="buyer-profile-confirm-password-error">
+                          @error('confirm_password'){{ $message }}@enderror
+                        </div>
                       </div>
                     </div>
-                    <div
-                      class="im-alert im-alert-success mt-3 mb-0"
-                      id="buyer-password-feedback"
-                      role="status"
-                      hidden
-                    >
-                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                      <div>
-                        Password update validated locally. No credentials were
-                        stored or transmitted.
+                    @if (session('password_status'))
+                      <div class="im-alert im-alert-success mt-3 mb-0" role="status">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <div>{{ session('password_status') }}</div>
                       </div>
-                    </div>
+                    @endif
+                    @if ($errors->has('current_password') || $errors->has('new_password') || $errors->has('confirm_password'))
+                      <div class="im-alert im-alert-danger mt-3 mb-0" role="alert">
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <div>
+                          <p class="mb-1 fw-semibold">Please correct the following:</p>
+                          <ul class="mb-0">
+                            @foreach (['current_password', 'new_password', 'confirm_password'] as $passwordField)
+                              @foreach ($errors->get($passwordField) as $passwordError)
+                                <li>{{ $passwordError }}</li>
+                              @endforeach
+                            @endforeach
+                          </ul>
+                        </div>
+                      </div>
+                    @endif
                     <div class="d-flex flex-wrap gap-2 mt-3">
                       <button class="btn-im btn-im-primary" type="submit">
                         <i class="fa-solid fa-key" aria-hidden="true"></i>
@@ -308,47 +377,25 @@
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         var profileForm = document.getElementById("buyer-profile-form");
-        var profileFeedback = document.getElementById("buyer-profile-feedback");
-        if (profileForm && profileFeedback) {
-          profileForm.addEventListener("submit", function (event) {
-            event.preventDefault();
-          });
-          profileForm.addEventListener(window.IdleMachFormValidation.VALID_EVENT, function () {
-            profileFeedback.hidden = false;
-          });
-          profileForm.addEventListener(window.IdleMachFormValidation.INVALID_EVENT, function () {
-            profileFeedback.hidden = true;
-          });
-          profileForm.addEventListener("input", function () {
-            profileFeedback.hidden = true;
-          });
-          profileForm.addEventListener("change", function () {
-            profileFeedback.hidden = true;
-          });
-        }
+        if (profileForm) {
+          var emailInput = document.getElementById("buyer-profile-email");
+          var passwordField = document.getElementById("buyer-current-password-field");
+          var hasPasswordError = {{ $errors->has('current_password') ? 'true' : 'false' }};
 
-        var passwordForm = document.getElementById("buyer-password-form");
-        var passwordFeedback = document.getElementById("buyer-password-feedback");
-        if (!passwordForm || !passwordFeedback) {
-          return;
-        }
+          var syncPasswordField = function () {
+            if (!emailInput || !passwordField) {
+              return;
+            }
+            var changed = emailInput.value.trim().toLowerCase() !== profileForm.dataset.originalEmail.toLowerCase();
+            passwordField.hidden = !changed && !hasPasswordError;
+          };
 
-        passwordForm.addEventListener("submit", function (event) {
-          event.preventDefault();
-        });
-        passwordForm.addEventListener(window.IdleMachFormValidation.VALID_EVENT, function () {
-          passwordFeedback.hidden = false;
-          passwordForm.reset();
-        });
-        passwordForm.addEventListener(window.IdleMachFormValidation.INVALID_EVENT, function () {
-          passwordFeedback.hidden = true;
-        });
-        passwordForm.addEventListener("input", function () {
-          passwordFeedback.hidden = true;
-        });
-        passwordForm.addEventListener("change", function () {
-          passwordFeedback.hidden = true;
-        });
+          if (emailInput) {
+            emailInput.addEventListener("input", syncPasswordField);
+            emailInput.addEventListener("change", syncPasswordField);
+          }
+          syncPasswordField();
+        }
       });
     </script>
 @endpush

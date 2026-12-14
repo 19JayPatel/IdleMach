@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Machine\StoreMachineRequest;
+use App\Http\Requests\Machine\UpdateMachineRequest;
+use App\Models\Company;
+use App\Models\Machine;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+class MachineController extends Controller
+{
+    /**
+     * Only these real columns may be written from owner requests.
+     *
+     * @var list<string>
+     */
+    private const EDITABLE_FIELDS = [
+        'name',
+        'machine_type',
+        'brand',
+        'model',
+        'description',
+        'address',
+        'city',
+        'state',
+        'pincode',
+        'hourly_rate',
+    ];
+
+    /**
+     * Show only the authenticated owner's company machines.
+     */
+    public function index(Request $request): View
+    {
+        $company = $request->user()->company;
+        $machines = $company
+            ? $company->machines()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        return view('owner.machines', compact('machines'));
+    }
+
+    /**
+     * Show the create form.
+     */
+    public function create(): View
+    {
+        return view('owner.add-machine');
+    }
+
+    /**
+     * Create a pending machine owned by the authenticated owner's company.
+     */
+    public function store(StoreMachineRequest $request): RedirectResponse
+    {
+        Gate::authorize('create', Machine::class);
+
+        $company = $this->ownedCompany($request);
+        $validated = $request->validated();
+
+        $machine = new Machine;
+        $machine->company_id = $company->id;
+        $machine->machine_code = $this->generateMachineCode();
+
+        foreach (self::EDITABLE_FIELDS as $field) {
+            $machine->{$field} = $validated[$field] ?? null;
+        }
+
+        $machine->approval_status = Machine::APPROVAL_PENDING;
+        $machine->operational_status = Machine::OPERATION_INACTIVE;
+        $machine->save();
+
+        return redirect()->route('owner.machines')
+            ->with('machine_status', 'Machine submitted for approval.');
+    }
+
+    /**
+     * Show real details for one of the owner's machines.
+     */
+    public function show(Request $request, Machine $machine): View
+    {
+        $this->authorizeMachine($request, $machine, 'view');
+
+        return view('owner.machine-details', compact('machine'));
+    }
+
+    /**
+     * Show the edit form for one of the owner's machines.
+     */
+    public function edit(Request $request, Machine $machine): View
+    {
+        $this->authorizeMachine($request, $machine, 'update');
+
+        $company = $this->ownedCompany($request);
+        $machines = $company->machines()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('owner.machines', [
+            'machines' => $machines,
+            'editingMachine' => $machine,
+        ]);
+    }
+
+    /**
+     * Update only the editable details of the owner's machine.
+     */
+    public function update(UpdateMachineRequest $request, Machine $machine): RedirectResponse
+    {
+        $this->authorizeMachine($request, $machine, 'update');
+
+        $validated = $request->validated();
+
+        foreach (self::EDITABLE_FIELDS as $field) {
+            if (array_key_exists($field, $validated)) {
+                $machine->{$field} = $validated[$field];
+            }
+        }
+
+        $machine->save();
+
+        return redirect()->route('owner.machines.show', $machine)
+            ->with('machine_status', 'Machine details updated successfully.');
+    }
+
+    /**
+     * Delete an eligible machine, never one with protected booking records.
+     */
+    public function destroy(Request $request, Machine $machine): RedirectResponse
+    {
+        $this->authorizeMachine($request, $machine, 'delete');
+
+        DB::transaction(function () use ($request, $machine): void {
+            $lockedMachine = Machine::whereKey($machine->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Recheck ownership against the locked row before deleting.
+            $this->authorizeMachine($request, $lockedMachine, 'delete');
+
+            if ($lockedMachine->bookings()->exists()) {
+                throw ValidationException::withMessages([
+                    'machine_delete' => 'This machine cannot be deleted because it has booking records.',
+                ]);
+            }
+
+            // Related machine rows (images, specifications, weekly schedules,
+            // availability exceptions, reserved periods) are removed by existing
+            // database foreign-key cascade rules. Bookings remain protected by a
+            // restrictive foreign key and the explicit check above.
+            $lockedMachine->delete();
+        });
+
+        return redirect()->route('owner.machines')
+            ->with('machine_status', 'Machine deleted successfully.');
+    }
+
+    /**
+     * Resolve the company through the authenticated user only.
+     */
+    private function ownedCompany(Request $request): Company
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $company = $user->company;
+
+        abort_unless($company instanceof Company, 404, 'Company not found.');
+
+        return $company;
+    }
+
+    /**
+     * Reuse MachinePolicy while hiding another company's records with 404.
+     */
+    private function authorizeMachine(Request $request, Machine $machine, string $ability): void
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($user->can($ability, $machine), 404, 'Machine not found.');
+    }
+
+    /**
+     * Generate a unique server-controlled machine code.
+     */
+    private function generateMachineCode(): string
+    {
+        do {
+            $code = 'MCH-'.strtoupper(Str::random(10));
+        } while (Machine::where('machine_code', $code)->exists());
+
+        return $code;
+    }
+}

@@ -2,7 +2,7 @@
 
 @section('title', 'Add Machine — IdleMach Owner')
 
-@section('meta_description', 'IdleMach owner add machine form with machine details, category, description, location, rental price, specifications, availability, and image placeholders. Frontend prototype only.')
+@section('meta_description', 'Create a machine listing for admin review with real details, location, and hourly rate.')
 
 @section('page_title', 'Add Machine')
 
@@ -24,13 +24,15 @@
             </div>
           </div>
 
-          <div class="im-alert im-alert-info" role="note">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            <div>
-              This form is a frontend prototype. Nothing is uploaded, stored, or
-              submitted to a database, and no real image files are accepted.
+          @if ($errors->any())
+            <div class="im-alert im-alert-danger mb-3" role="alert">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <div>
+                Please correct the highlighted fields. Approval and operational
+                status are assigned by the system and an administrator.
+              </div>
             </div>
-          </div>
+          @endif
 
           <section class="dashboard-card" aria-labelledby="add-machine-heading">
             <div class="dashboard-card-header">
@@ -41,7 +43,9 @@
               <span class="stat-demo-badge">Pending approval</span>
             </div>
             <div class="dashboard-card-body">
-              <form id="owner-add-machine-form">
+              <form method="POST" action="{{ route('owner.machines.store') }}">
+                @csrf
+
                 <p class="eyebrow mb-2">Basic information</p>
                 <div class="row g-3">
                   <div class="col-md-7">
@@ -49,17 +53,17 @@
                       >Machine name</label
                     >
                     <input
-                      class="form-control"
+                      class="form-control @error('name') is-invalid @enderror"
                       id="page-add-name"
-                      name="machine_name"
+                      name="name"
                       type="text"
+                      value="{{ old('name') }}"
                       placeholder="Example: Haas CNC Turning Machine ST-20"
-                      aria-describedby="page-add-name-error"
-                      data-error-required="Please enter a machine name."
                       required
+                      aria-describedby="page-add-name-error"
                     />
                     <div class="invalid-feedback" id="page-add-name-error">
-                      Please enter a machine name.
+                      @error('name'){{ $message }}@enderror
                     </div>
                   </div>
                   <div class="col-md-5">
@@ -67,56 +71,59 @@
                       >Machine category</label
                     >
                     <select
-                      class="form-select"
+                      class="form-select @error('machine_type') is-invalid @enderror"
                       id="page-add-type"
                       name="machine_type"
-                      aria-describedby="page-add-type-error"
-                      data-error-required="Please select a machine category."
                       required
+                      aria-describedby="page-add-type-error"
                     >
                       <option value="" selected disabled>Select category</option>
-                      <option value="CNC Turning">CNC Turning</option>
-                      <option value="3-Axis VMC">3-Axis VMC</option>
-                      <option value="CNC Milling">CNC Milling</option>
-                      <option value="Industrial Lathe">Industrial Lathe</option>
-                      <option value="Fabrication">Fabrication</option>
-                      <option value="Other">Other</option>
+                      @foreach (['CNC Turning', '3-Axis VMC', 'CNC Milling', 'Industrial Lathe', 'Fabrication', 'Other'] as $type)
+                        <option value="{{ $type }}" @selected(old('machine_type') === $type)>{{ $type }}</option>
+                      @endforeach
                     </select>
                     <div class="invalid-feedback" id="page-add-type-error">
-                      Please select a machine category.
+                      @error('machine_type'){{ $message }}@enderror
                     </div>
                   </div>
                   <div class="col-md-6">
                     <label class="form-label" for="page-add-brand">Brand</label>
                     <input
-                      class="form-control"
+                      class="form-control @error('brand') is-invalid @enderror"
                       id="page-add-brand"
                       name="brand"
                       type="text"
+                      value="{{ old('brand') }}"
                       placeholder="Example: Haas"
                     />
                   </div>
                   <div class="col-md-6">
                     <label class="form-label" for="page-add-model">Model</label>
                     <input
-                      class="form-control"
+                      class="form-control @error('model') is-invalid @enderror"
                       id="page-add-model"
                       name="model"
                       type="text"
+                      value="{{ old('model') }}"
                       placeholder="Example: ST-20"
                     />
                   </div>
                   <div class="col-12">
-                    <label class="form-label" for="page-add-description"
+                    <label class="form-label form-required" for="page-add-description"
                       >Description</label
                     >
                     <textarea
-                      class="form-control"
+                      class="form-control @error('description') is-invalid @enderror"
                       id="page-add-description"
                       name="description"
                       rows="3"
                       placeholder="Describe the machine, the work it performs, and the materials it handles."
-                    ></textarea>
+                      required
+                      aria-describedby="page-add-description-error"
+                    >{{ old('description') }}</textarea>
+                    <div class="invalid-feedback" id="page-add-description-error">
+                      @error('description'){{ $message }}@enderror
+                    </div>
                   </div>
                 </div>
 
@@ -124,238 +131,96 @@
 
                 <p class="eyebrow mb-2">Location and pricing</p>
                 <div class="row g-3">
-                  <div class="col-md-5">
+                  <div class="col-md-6">
+                    <label class="form-label" for="page-add-address">Address</label>
+                    <input
+                      class="form-control @error('address') is-invalid @enderror"
+                      id="page-add-address"
+                      name="address"
+                      type="text"
+                      value="{{ old('address') }}"
+                      placeholder="Example: GIDC Industrial Estate, Unit 4"
+                    />
+                  </div>
+                  <div class="col-md-6">
                     <label class="form-label form-required" for="page-add-city"
                       >City</label
                     >
                     <input
-                      class="form-control"
+                      class="form-control @error('city') is-invalid @enderror"
                       id="page-add-city"
                       name="city"
                       type="text"
-                      value="Rajkot"
-                      aria-describedby="page-add-city-error"
-                      data-error-required="Please enter the machine location."
+                      value="{{ old('city') }}"
                       required
+                      aria-describedby="page-add-city-error"
                     />
                     <div class="invalid-feedback" id="page-add-city-error">
-                      Please enter the machine location.
+                      @error('city'){{ $message }}@enderror
                     </div>
                   </div>
-                  <div class="col-md-3">
-                    <label class="form-label" for="page-add-state">State</label>
+                  <div class="col-md-4">
+                    <label class="form-label form-required" for="page-add-state"
+                      >State</label
+                    >
                     <input
-                      class="form-control"
+                      class="form-control @error('state') is-invalid @enderror"
                       id="page-add-state"
                       name="state"
                       type="text"
-                      value="Gujarat"
+                      value="{{ old('state') }}"
+                      required
+                      aria-describedby="page-add-state-error"
                     />
+                    <div class="invalid-feedback" id="page-add-state-error">
+                      @error('state'){{ $message }}@enderror
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label form-required" for="page-add-pincode"
+                      >Pincode</label
+                    >
+                    <input
+                      class="form-control @error('pincode') is-invalid @enderror"
+                      id="page-add-pincode"
+                      name="pincode"
+                      type="text"
+                      value="{{ old('pincode') }}"
+                      inputmode="numeric"
+                      maxlength="10"
+                      required
+                      aria-describedby="page-add-pincode-error"
+                    />
+                    <div class="invalid-feedback" id="page-add-pincode-error">
+                      @error('pincode'){{ $message }}@enderror
+                    </div>
                   </div>
                   <div class="col-md-4">
                     <label class="form-label form-required" for="page-add-rate"
                       >Rental price (&#8377;/hr)</label
                     >
                     <input
-                      class="form-control"
+                      class="form-control @error('hourly_rate') is-invalid @enderror"
                       id="page-add-rate"
                       name="hourly_rate"
                       type="number"
                       min="1"
-                      step="1"
+                      step="0.01"
+                      max="99999999.99"
+                      value="{{ old('hourly_rate') }}"
                       placeholder="850"
-                      aria-describedby="page-add-rate-error"
-                      data-error-required="Please enter an hourly rental price."
-                      data-error-min="Please enter an hourly rental price."
                       required
+                      aria-describedby="page-add-rate-error"
                     />
                     <div class="invalid-feedback" id="page-add-rate-error">
-                      Please enter an hourly rental price.
+                      @error('hourly_rate'){{ $message }}@enderror
                     </div>
                   </div>
-                  <div class="col-md-4">
-                    <label class="form-label" for="page-add-capacity"
-                      >Daily capacity (hrs)</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-capacity"
-                      name="available_capacity"
-                      type="number"
-                      min="0"
-                      max="24"
-                      step="1"
-                      placeholder="4"
-                    />
-                  </div>
-                  <div class="col-md-8">
-                    <label class="form-label" for="page-add-location-note"
-                      >Location note</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-location-note"
-                      name="location_note"
-                      type="text"
-                      placeholder="Example: GIDC Industrial Estate, Unit 4"
-                    />
-                  </div>
                 </div>
 
                 <hr class="my-4" />
 
-                <p class="eyebrow mb-2">Machine specifications</p>
-                <div class="row g-3">
-                  <div class="col-12">
-                    <label class="form-label" for="page-add-envelope"
-                      >Work envelope</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-envelope"
-                      name="work_envelope"
-                      type="text"
-                      placeholder="Max Dia: 320 mm &middot; Max Length: 500 mm"
-                    />
-                  </div>
-                  <div class="col-12">
-                    <label class="form-label" for="page-add-specs"
-                      >Specifications</label
-                    >
-                    <textarea
-                      class="form-control"
-                      id="page-add-specs"
-                      name="specifications"
-                      rows="2"
-                      placeholder="Control, spindle speed, accuracy, table size, and tooling details."
-                    ></textarea>
-                  </div>
-                  <div class="col-12">
-                    <label class="form-label" for="page-add-materials"
-                      >Materials</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-materials"
-                      name="materials"
-                      type="text"
-                      placeholder="Mild Steel, Aluminium 6061, Brass"
-                    />
-                  </div>
-                </div>
-
-                <hr class="my-4" />
-
-                <p class="eyebrow mb-2">Availability details</p>
-                <div class="row g-3">
-                  <div class="col-12">
-                    <span class="form-label d-block">Available days</span>
-                    <div class="d-flex flex-wrap gap-3">
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-mon"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-mon"
-                          >Mon</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-tue"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-tue"
-                          >Tue</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-wed"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-wed"
-                          >Wed</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-thu"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-thu"
-                          >Thu</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-fri"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-fri"
-                          >Fri</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-sat"
-                          type="checkbox"
-                          checked
-                        />
-                        <label class="form-check-label" for="page-add-day-sat"
-                          >Sat</label
-                        >
-                      </div>
-                      <div class="form-check">
-                        <input
-                          class="form-check-input"
-                          id="page-add-day-sun"
-                          type="checkbox"
-                        />
-                        <label class="form-check-label" for="page-add-day-sun"
-                          >Sun</label
-                        >
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-md-3">
-                    <label class="form-label" for="page-add-hours-from"
-                      >Working hours from</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-hours-from"
-                      type="time"
-                      value="09:00"
-                    />
-                  </div>
-                  <div class="col-6 col-md-3">
-                    <label class="form-label" for="page-add-hours-to"
-                      >Working hours to</label
-                    >
-                    <input
-                      class="form-control"
-                      id="page-add-hours-to"
-                      type="time"
-                      value="18:00"
-                    />
-                  </div>
-                </div>
-
-                <hr class="my-4" />
-
-                <p class="eyebrow mb-2">Machine images</p>
+                <p class="eyebrow mb-2">Images and availability</p>
                 <div class="row g-3 align-items-start">
                   <div class="col-md-6">
                     <label class="form-label" for="page-add-image"
@@ -370,49 +235,15 @@
                       aria-describedby="page-add-image-help"
                     />
                     <p class="form-text" id="page-add-image-help">
-                      File upload is disabled in this prototype. A project
-                      illustration is used instead.
+                      Image uploads are not part of this step. A project
+                      illustration is shown instead.
                     </p>
                   </div>
                   <div class="col-md-6">
-                    <span class="form-label d-block">Illustration placeholders</span>
-                    <div class="d-flex flex-wrap gap-2">
-                      <img
-                        class="machine-thumb"
-                        src="{{ asset('assets/images/machine-turning.svg') }}"
-                        alt="CNC turning machine illustration"
-                        width="64"
-                        height="64"
-                      />
-                      <img
-                        class="machine-thumb"
-                        src="{{ asset('assets/images/machine-milling.svg') }}"
-                        alt="CNC milling machine illustration"
-                        width="64"
-                        height="64"
-                      />
-                      <img
-                        class="machine-thumb"
-                        src="{{ asset('assets/images/machine-fabrication.svg') }}"
-                        alt="Fabrication machine illustration"
-                        width="64"
-                        height="64"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  class="im-alert im-alert-success mt-4 mb-0"
-                  id="owner-add-machine-feedback"
-                  role="status"
-                  hidden
-                >
-                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                  <div>
-                    New machine prepared locally with status
-                    <code>pending</code>. No listing was uploaded or saved. The
-                    marketplace shows only approved machines.
+                    <p class="form-text mb-0">
+                      Weekly availability and reserved periods are managed
+                      separately after the machine is listed.
+                    </p>
                   </div>
                 </div>
 
@@ -429,35 +260,10 @@
             </div>
             <div class="dashboard-card-footer">
               <span
-                >Status terms: <code>pending</code>, <code>approved</code>,
-                <code>rejected</code>, <code>active</code>,
-                <code>inactive</code>, <code>maintenance</code>. Activation is a
-                separate step after approval.</span
+                >New machines are <code>pending</code> and inactive by default.
+                Only an administrator can approve a listing; activation remains
+                a separate step.</span
               >
             </div>
           </section>
-
-@push('scripts')
-    <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        var form = document.getElementById("owner-add-machine-form");
-        var feedback = document.getElementById("owner-add-machine-feedback");
-        if (!form || !feedback) {
-          return;
-        }
-        form.addEventListener("submit", function (event) {
-          event.preventDefault();
-        });
-
-        form.addEventListener(window.IdleMachFormValidation.VALID_EVENT, function () {
-          feedback.hidden = false;
-          feedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-
-        form.addEventListener(window.IdleMachFormValidation.INVALID_EVENT, function () {
-          feedback.hidden = true;
-        });
-      });
-    </script>
-@endpush
 @endsection

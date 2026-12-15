@@ -28,8 +28,10 @@
           </div>
 
           @php
-            $addMachineFieldErrors = collect(['name', 'machine_type', 'brand', 'model', 'description', 'address', 'city', 'state', 'pincode', 'hourly_rate']);
-            $openAddMachineModal = $addMachineFieldErrors->contains(fn (string $field): bool => $errors->has($field));
+            $addMachineFieldErrors = collect(['name', 'machine_type', 'brand', 'model', 'description', 'address', 'city', 'state', 'pincode', 'hourly_rate', 'images']);
+            $openAddMachineModal = $addMachineFieldErrors->contains(
+                fn (string $field): bool => $errors->has($field) || $errors->has($field.'.*')
+            );
           @endphp
 
           @if (session('machine_status'))
@@ -193,14 +195,17 @@
                         @endphp
                         <tr data-owner-machine-id="{{ $machine->id }}">
                           <td>
+                            @php($machineThumb = $machine->images->firstWhere('is_primary', true) ?? $machine->images->first())
+                            @php($machineThumbUrl = $machineThumb?->url())
                             <div class="machine-name-cell">
                               <img
                                 class="machine-thumb"
-                                src="{{ asset('assets/images/machine-turning.svg') }}"
-                                alt="Illustration of an industrial machine."
+                                src="{{ $machineThumbUrl ?: asset('assets/images/machine-turning.svg') }}"
+                                alt="{{ $machineThumbUrl ? 'Image for '.$machine->name : 'No image available for '.$machine->name }}"
                                 width="48"
                                 height="48"
                                 loading="lazy"
+                                onerror="this.onerror=null;this.src='{{ asset('assets/images/machine-turning.svg') }}';"
                               />
                               <div>
                                 <p class="table-cell-title mb-0">

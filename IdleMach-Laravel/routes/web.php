@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\MachineController;
+use App\Http\Controllers\MachineImageController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,12 @@ Route::get('/machines', function () {
 Route::get('/machine-details', function () {
     return view('public.machine-details');
 })->name('machine-details');
+
+// Authorized delivery for owner-managed machine images. New uploads are private;
+// public access is limited to images belonging to approved machines.
+Route::get('/machine-images/{machine}/{image}', [MachineImageController::class, 'show'])
+    ->whereNumber(['machine', 'image'])
+    ->name('machine-images.show');
 
 Route::get('/login', function () {
     return view('public.login');
@@ -83,6 +90,18 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
         Route::delete('/machines/{machine}', [MachineController::class, 'destroy'])
             ->whereNumber('machine')
             ->name('machines.destroy');
+
+        Route::post('/machines/{machine}/images', [MachineImageController::class, 'store'])
+            ->whereNumber('machine')
+            ->name('machines.images.store');
+
+        Route::patch('/machines/{machine}/images/{image}/primary', [MachineImageController::class, 'primary'])
+            ->whereNumber(['machine', 'image'])
+            ->name('machines.images.primary');
+
+        Route::delete('/machines/{machine}/images/{image}', [MachineImageController::class, 'destroy'])
+            ->whereNumber(['machine', 'image'])
+            ->name('machines.images.destroy');
 
         Route::get('/add-machine', [MachineController::class, 'create'])->name('add-machine');
 

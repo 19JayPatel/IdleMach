@@ -26,6 +26,36 @@ class UpdateMachineRequest extends StoreMachineRequest
     }
 
     /**
+     * Ordinary machine updates do not accept image uploads. Use the dedicated
+     * image management endpoints for existing-machine images.
+     *
+     * @return array<int, mixed>
+     */
+    protected function imageFieldRules(): array
+    {
+        return ['prohibited'];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    protected function imageFileRules(): array
+    {
+        return ['prohibited'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return array_merge(parent::messages(), [
+            'images.prohibited' => 'Images cannot be uploaded through machine detail updates. Use the image upload section on the machine details page.',
+            'images.*.prohibited' => 'Images cannot be uploaded through machine detail updates. Use the image upload section on the machine details page.',
+        ]);
+    }
+
+    /**
      * Return to the edit screen so the submitted values stay visible.
      */
     protected function failedValidation(Validator $validator): void

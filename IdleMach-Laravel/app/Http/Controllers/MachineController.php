@@ -6,15 +6,18 @@ use App\Http\Requests\Machine\StoreMachineRequest;
 use App\Http\Requests\Machine\UpdateMachineRequest;
 use App\Models\Company;
 use App\Models\Machine;
+use App\Models\MachineImage;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 class MachineController extends Controller
 {
@@ -44,6 +47,7 @@ class MachineController extends Controller
         $company = $request->user()->company;
         $machines = $company
             ? $company->machines()
+                ->with(['images' => fn ($query) => $query->ordered()])
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->get()
@@ -70,17 +74,57 @@ class MachineController extends Controller
         $company = $this->ownedCompany($request);
         $validated = $request->validated();
 
-        $machine = new Machine;
-        $machine->company_id = $company->id;
-        $machine->machine_code = $this->generateMachineCode();
+        /** @var list<\Illuminate\Http\UploadedFile> $imageFiles */
+        $imageFiles = $request->file('images', []);
+        $createdPaths = [];
+        $machine = null;
 
-        foreach (self::EDITABLE_FIELDS as $field) {
-            $machine->{$field} = $validated[$field] ?? null;
+        try {
+            DB::transaction(function () use ($company, $validated, $imageFiles, &$createdPaths, &$machine): void {
+                $machine = new Machine;
+                $machine->company_id = $company->id;
+                $machine->machine_code = $this->generateMachineCode();
+
+                foreach (self::EDITABLE_FIELDS as $field) {
+                    $machine->{$field} = $validated[$field] ?? null;
+                }
+
+                $machine->approval_status = Machine::APPROVAL_PENDING;
+                $machine->operational_status = Machine::OPERATION_INACTIVE;
+                $machine->save();
+
+                $hasPrimary = false;
+                $sortOrder = 1;
+
+                foreach ($imageFiles as $file) {
+                    $path = MachineImage::storeUploadedFile($machine, $file);
+
+                    if ($path === null) {
+                        throw ValidationException::withMessages([
+                            'images' => 'One of the selected files could not be stored as an image.',
+                        ]);
+                    }
+
+                    $createdPaths[] = $path;
+
+                    MachineImage::createFor($machine, $path, $sortOrder++, ! $hasPrimary);
+                    $hasPrimary = true;
+                }
+            });
+        } catch (Throwable $exception) {
+            if ($machine instanceof Machine) {
+                foreach ($createdPaths as $path) {
+                    if (! MachineImage::deleteStoredPath($path, (int) $machine->getKey())) {
+                        Log::warning('Machine image file cleanup failed after rollback.', [
+                            'machine_id' => $machine->getKey(),
+                            'image_path' => $path,
+                        ]);
+                    }
+                }
+            }
+
+            throw $exception;
         }
-
-        $machine->approval_status = Machine::APPROVAL_PENDING;
-        $machine->operational_status = Machine::OPERATION_INACTIVE;
-        $machine->save();
 
         return redirect()->route('owner.machines')
             ->with('machine_status', 'Machine submitted for approval.');
@@ -92,6 +136,8 @@ class MachineController extends Controller
     public function show(Request $request, Machine $machine): View
     {
         $this->authorizeMachine($request, $machine, 'view');
+
+        $machine->load(['images' => fn ($query) => $query->ordered()]);
 
         return view('owner.machine-details', compact('machine'));
     }
@@ -105,6 +151,7 @@ class MachineController extends Controller
 
         $company = $this->ownedCompany($request);
         $machines = $company->machines()
+            ->with(['images' => fn ($query) => $query->ordered()])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
@@ -143,7 +190,9 @@ class MachineController extends Controller
     {
         $this->authorizeMachine($request, $machine, 'delete');
 
-        DB::transaction(function () use ($request, $machine): void {
+        $imagePaths = [];
+
+        DB::transaction(function () use ($request, $machine, &$imagePaths): void {
             $lockedMachine = Machine::whereKey($machine->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -157,12 +206,30 @@ class MachineController extends Controller
                 ]);
             }
 
+            // Collect the stored paths before the machine-image rows are removed
+            // by the existing database foreign-key cascade rules.
+            $imagePaths = $lockedMachine->images()
+                ->pluck('image_path')
+                ->filter(fn ($path): bool => is_string($path))
+                ->values()
+                ->all();
+
             // Related machine rows (images, specifications, weekly schedules,
             // availability exceptions, reserved periods) are removed by existing
             // database foreign-key cascade rules. Bookings remain protected by a
             // restrictive foreign key and the explicit check above.
             $lockedMachine->delete();
         });
+
+        // File cleanup happens only after the database transaction committed.
+        foreach ($imagePaths as $path) {
+            if (! MachineImage::deleteStoredPath($path, (int) $machine->getKey())) {
+                Log::warning('Machine image file cleanup failed after machine delete.', [
+                    'machine_id' => $machine->getKey(),
+                    'image_path' => $path,
+                ]);
+            }
+        }
 
         return redirect()->route('owner.machines')
             ->with('machine_status', 'Machine deleted successfully.');

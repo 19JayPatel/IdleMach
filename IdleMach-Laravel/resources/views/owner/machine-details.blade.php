@@ -126,20 +126,176 @@
             </div>
           </section>
 
+          <section class="dashboard-card mt-4" aria-labelledby="machine-images-heading">
+            <div class="dashboard-card-header">
+              <h2 class="dashboard-card-title" id="machine-images-heading">
+                <i class="fa-solid fa-images" aria-hidden="true"></i>
+                Machine images
+              </h2>
+              <span class="text-muted small">
+                {{ $machine->images->count() }} of {{ \App\Models\MachineImage::MAX_IMAGES }} images
+              </span>
+            </div>
+            <div class="dashboard-card-body">
+              @if (session('machine_image_status'))
+                <div class="im-alert im-alert-success mb-3" role="status">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  <div>{{ session('machine_image_status') }}</div>
+                </div>
+              @endif
+
+              @if (session('machine_image_warning'))
+                <div class="im-alert im-alert-danger mb-3" role="alert">
+                  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                  <div>{{ session('machine_image_warning') }}</div>
+                </div>
+              @endif
+
+              @if ($errors->has('images') || $errors->has('images.*'))
+                <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-machine-image-validation-alert">
+                  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                  <div>
+                    <p class="mb-1">The selected images could not be uploaded:</p>
+                    <ul class="mb-0">
+                      @foreach ($errors->all() as $message)
+                        <li>{{ $message }}</li>
+                      @endforeach
+                    </ul>
+                  </div>
+                </div>
+              @endif
+
+              @if ($machine->images->isEmpty())
+                <div class="empty-state mb-0" role="status">
+                  <div class="empty-state-icon">
+                    <i class="fa-regular fa-image" aria-hidden="true"></i>
+                  </div>
+                  <h3 class="h5 mb-2">No images uploaded yet</h3>
+                  <p class="text-muted mb-0">
+                    Add photos of this machine so buyers can recognise it. Images
+                    are optional and do not change the approval or operational
+                    status.
+                  </p>
+                </div>
+              @else
+                <div class="machine-image-grid">
+                  @foreach ($machine->images as $image)
+                    <figure class="machine-image-card">
+                      @php($imageUrl = $image->url())
+                      <img
+                        src="{{ $imageUrl ?: asset('assets/images/machine-turning.svg') }}"
+                        alt="Image for {{ $machine->name }}"
+                        loading="lazy"
+                        onerror="this.onerror=null;this.src='{{ asset('assets/images/machine-turning.svg') }}';"
+                      />
+                      <figcaption>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                          @if ($image->is_primary)
+                            <span class="badge bg-success">Primary image</span>
+                          @else
+                            <span class="badge bg-light text-dark border">Additional image</span>
+                          @endif
+                          <span class="text-muted small">Order {{ $image->sort_order }}</span>
+                        </div>
+                        <div class="machine-image-actions">
+                          @unless ($image->is_primary)
+                            <form
+                              method="POST"
+                              action="{{ route('owner.machines.images.primary', ['machine' => $machine, 'image' => $image]) }}"
+                            >
+                              @csrf
+                              @method('PATCH')
+                              <button class="btn-im btn-im-outline btn-im-sm" type="submit">
+                                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                Set primary
+                              </button>
+                            </form>
+                          @endunless
+                          <form
+                            class="owner-delete-machine-image-form"
+                            method="POST"
+                            action="{{ route('owner.machines.images.destroy', ['machine' => $machine, 'image' => $image]) }}"
+                            data-confirm="Delete this image? This cannot be undone."
+                          >
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn-im btn-im-danger btn-im-sm" type="submit">
+                              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                              Delete
+                            </button>
+                          </form>
+                        </div>
+                      </figcaption>
+                    </figure>
+                  @endforeach
+                </div>
+              @endif
+            </div>
+            <div class="dashboard-card-footer dashboard-card-footer-stack">
+              @php($remainingImageSlots = max(0, \App\Models\MachineImage::MAX_IMAGES - $machine->images->count()))
+              @if ($remainingImageSlots === 0)
+                <p class="form-text mb-0">
+                  This machine has reached the maximum of
+                  {{ \App\Models\MachineImage::MAX_IMAGES }} images. Delete an image
+                  before uploading another.
+                </p>
+              @else
+                <form
+                  class="machine-image-upload-form"
+                  method="POST"
+                  action="{{ route('owner.machines.images.store', $machine) }}"
+                  enctype="multipart/form-data"
+                >
+                  @csrf
+                  <label class="form-label" for="machine-images-input">Upload images</label>
+                  <input
+                    class="form-control @if ($errors->has('images') || $errors->has('images.*')) is-invalid @endif"
+                    id="machine-images-input"
+                    name="images[]"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    data-image-preview-input
+                    data-image-preview-target="#machine-image-preview"
+                    data-image-max-files="{{ $remainingImageSlots }}"
+                    data-image-max-bytes="{{ \App\Models\MachineImage::MAX_SIZE_KB * 1024 }}"
+                    aria-describedby="machine-images-help"
+                  />
+                  <p class="form-text" id="machine-images-help">
+                    {{ \App\Models\MachineImage::uploadHelpText() }}
+                    You can upload {{ $remainingImageSlots }} more image{{ $remainingImageSlots === 1 ? '' : 's' }} for this machine.
+                    Selected files must be chosen again if the form returns with
+                    validation errors.
+                  </p>
+                  @error('images')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                  @enderror
+                  @error('images.*')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                  @enderror
+                  <div class="machine-image-preview" id="machine-image-preview" hidden></div>
+                  <button class="btn-im btn-im-primary mt-3" type="submit">
+                    <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                    Upload images
+                  </button>
+                </form>
+              @endif
+            </div>
+          </section>
+
 @push('scripts')
     <script>
       document.addEventListener("DOMContentLoaded", function () {
-        var form = document.querySelector(".owner-delete-machine-detail-form");
-        if (!form) {
-          return;
-        }
-
-        form.addEventListener("submit", function (event) {
-          var message = form.getAttribute("data-confirm") || "Delete this machine?";
-          if (!window.confirm(message)) {
-            event.preventDefault();
-          }
-        });
+        document
+          .querySelectorAll(".owner-delete-machine-detail-form, .owner-delete-machine-image-form")
+          .forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+              var message = form.getAttribute("data-confirm") || "Delete this record?";
+              if (!window.confirm(message)) {
+                event.preventDefault();
+              }
+            });
+          });
       });
     </script>
 @endpush

@@ -43,7 +43,7 @@
               <span class="stat-demo-badge">Pending approval</span>
             </div>
             <div class="dashboard-card-body">
-              <form method="POST" action="{{ route('owner.machines.store') }}">
+              <form method="POST" action="{{ route('owner.machines.store') }}" enctype="multipart/form-data">
                 @csrf
 
                 <p class="eyebrow mb-2">Basic information</p>
@@ -224,20 +224,37 @@
                 <div class="row g-3 align-items-start">
                   <div class="col-md-6">
                     <label class="form-label" for="page-add-image"
-                      >Upload machine image</label
+                      >Machine images (optional)</label
                     >
                     <input
-                      class="form-control"
+                      class="form-control @if ($errors->has('images') || $errors->has('images.*')) is-invalid @endif"
                       id="page-add-image"
+                      name="images[]"
                       type="file"
-                      accept="image/*"
-                      disabled
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      data-image-preview-input
+                      data-image-preview-target="#page-add-image-preview"
+                      data-image-max-files="{{ \App\Models\MachineImage::MAX_IMAGES }}"
+                      data-image-max-bytes="{{ \App\Models\MachineImage::MAX_SIZE_KB * 1024 }}"
                       aria-describedby="page-add-image-help"
                     />
                     <p class="form-text" id="page-add-image-help">
-                      Image uploads are not part of this step. A project
-                      illustration is shown instead.
+                      {{ \App\Models\MachineImage::uploadHelpText() }}
+                      Images are optional. Selected files must be chosen again if
+                      this form returns with validation errors.
                     </p>
+                    @error('images')
+                      <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                    @error('images.*')
+                      <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                    <div
+                      class="machine-image-preview"
+                      id="page-add-image-preview"
+                      hidden
+                    ></div>
                   </div>
                   <div class="col-md-6">
                     <p class="form-text mb-0">

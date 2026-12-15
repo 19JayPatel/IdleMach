@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\Company;
+use App\Models\Machine;
+use App\Models\MachineImage;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -152,6 +155,79 @@ class CsrfProtectionTest extends TestCase
 
         $response->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_machine_image_upload_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->post(route('owner.machines.images.store', $machine), [], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseMissing('machine_images', ['machine_id' => $machine->id]);
+    }
+
+    public function test_machine_image_delete_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine, $image] = $this->ownerWithMachine(withImage: true);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->delete(route('owner.machines.images.destroy', [$machine, $image]), [], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseHas('machine_images', ['id' => $image->id]);
+    }
+
+    public function test_primary_image_change_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine, $image] = $this->ownerWithMachine(withImage: true);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->patch(route('owner.machines.images.primary', [$machine, $image]), [], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertFalse($image->fresh()->is_primary);
+    }
+
+    /**
+     * @return array{0: User, 1: Machine, 2: MachineImage|null}
+     */
+    private function ownerWithMachine(bool $withImage = false): array
+    {
+        $owner = User::factory()->create();
+        $owner->forceFill([
+            'role' => User::ROLE_OWNER,
+            'status' => User::STATUS_ACTIVE,
+        ])->save();
+
+        $company = Company::factory()->for($owner)->create();
+        $machine = Machine::factory()->for($company)->create();
+
+        if (! $withImage) {
+            return [$owner, $machine, null];
+        }
+
+        $image = $machine->images()->make();
+        $image->forceFill([
+            'image_path' => 'machines/'.$machine->id.'/csrf.jpg',
+            'is_primary' => false,
+            'sort_order' => 1,
+        ])->save();
+
+        return [$owner, $machine, $image];
     }
 
     /**

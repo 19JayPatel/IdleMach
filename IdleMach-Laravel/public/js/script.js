@@ -1,5 +1,5 @@
 /* ==========================================================================
-   IdleMach — Shared frontend behaviour
+   IdleMach â€” Shared frontend behaviour
    Phase 0.2 + Phase 1 + Phase 2.1 homepage + Phase 2.2 Explore Machines +
    Phase 2.3 Machine Details + Phase 2.4 How It Works + Phase 2.5 About and
    Contact + Phase 2.6 Login and Registration + Phase 3.1 Admin Dashboard.
@@ -134,7 +134,7 @@
       var label = control.getAttribute("data-preview-action") || control.textContent.trim();
       var customMessage = control.getAttribute("data-preview-message");
       showPreviewNotice(
-        customMessage || 'Preview only: “' + label + '” was selected. No data was sent or saved.'
+        customMessage || 'Preview only: â€œ' + label + 'â€ was selected. No data was sent or saved.'
       );
     });
   });
@@ -575,7 +575,7 @@
     };
 
     var formatRupees = function (value) {
-      return "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value);
+      return "â‚¹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value);
     };
 
     var renderStatusBadges = function (machine) {
@@ -599,7 +599,7 @@
         detailMissing.hidden = false;
       }
 
-      document.title = "Machine not found — IdleMach";
+      document.title = "Machine not found â€” IdleMach";
 
       if (pageDescription) {
         pageDescription.setAttribute(
@@ -620,7 +620,7 @@
           : "This page needs a machine ID, such as /machine-details?id=1. Only machines 1 to 3 are available.";
       }
     } else {
-      document.title = currentMachine.name + " — Machine Details — IdleMach";
+      document.title = currentMachine.name + " â€” Machine Details â€” IdleMach";
 
       if (pageDescription) {
         pageDescription.setAttribute(
@@ -802,7 +802,7 @@
         var hours = bookingHours.value === "" ? NaN : Number(bookingHours.value);
 
         if (!isFinite(hours) || hours < 1) {
-          bookingEstimate.textContent = "—";
+          bookingEstimate.textContent = "â€”";
           return;
         }
 
@@ -1266,15 +1266,15 @@
       var buyerMachineDetails = {
         "1": {
           name: "Haas CNC Turning Machine ST-20",
-          owner: "Patel Engineering · Rajkot"
+          owner: "Patel Engineering Â· Rajkot"
         },
         "2": {
           name: "Vertical Machining Centre",
-          owner: "Sample Precision Works · Coimbatore"
+          owner: "Sample Precision Works Â· Coimbatore"
         },
         "3": {
           name: "Hydraulic Press Brake",
-          owner: "Sample Fabrication Co. · Pune"
+          owner: "Sample Fabrication Co. Â· Pune"
         }
       };
 
@@ -1300,9 +1300,9 @@
             status === "all"
               ? "Showing all " + visibleCount + " bookings."
               : visibleCount === 0
-                ? "No bookings currently have status “" + status + "”."
+                ? "No bookings currently have status â€œ" + status + "â€."
                 : "Showing " + visibleCount + " booking" +
-                  (visibleCount === 1 ? "" : "s") + " with status “" + status + "”.";
+                  (visibleCount === 1 ? "" : "s") + " with status â€œ" + status + "â€.";
         }
       };
 
@@ -1357,7 +1357,7 @@
           setBuyerDetail("buyer-detail-hours", hours + (hours === "1" ? " hour" : " hours"));
           setBuyerDetail(
             "buyer-detail-amount",
-            "₹" + new Intl.NumberFormat("en-IN").format(amount)
+            "â‚¹" + new Intl.NumberFormat("en-IN").format(amount)
           );
           setBuyerDetail("buyer-detail-status", bookingStatus);
           setBuyerDetail(
@@ -1366,7 +1366,7 @@
           );
 
           var nextStepMessages = {
-            pending: "Await the machine owner’s decision. Payment is not due before acceptance.",
+            pending: "Await the machine ownerâ€™s decision. Payment is not due before acceptance.",
             accepted: "The owner accepted this request. Payment follows acceptance; it is not confirmed until payment succeeds.",
             payment_pending: "Owner acceptance is recorded, but payment is pending. This booking is not confirmed.",
             confirmed: "Payment succeeded and the booking is confirmed. Work has not yet started.",
@@ -1450,7 +1450,7 @@
 
           var reviewSummary = document.getElementById("buyer-review-summary");
           if (reviewSummary) {
-            reviewSummary.textContent = "2 submitted · 0 awaiting";
+            reviewSummary.textContent = "2 submitted Â· 0 awaiting";
           }
 
           var reviewQueueStatus = document.getElementById(
@@ -1498,10 +1498,10 @@
         name: "ACE Micromatic VMC 850V",
         company: "Apex Precision Works, Ahmedabad",
         type: "3-Axis Vertical Machining Center (VMC)",
-        rate: "₹1,200/hr",
+        rate: "â‚¹1,200/hr",
         capacity: "6 hrs/day",
         envelope: "X: 850 mm, Y: 500 mm, Z: 500 mm",
-        specs: "Spindle: 8,000 RPM · Accuracy: ±0.005 mm · Tool Capacity: 24 ATC · Table Size: 1000 × 500 mm",
+        specs: "Spindle: 8,000 RPM Â· Accuracy: Â±0.005 mm Â· Tool Capacity: 24 ATC Â· Table Size: 1000 Ã— 500 mm",
         material: "Steel, Stainless Steel, Aluminium, Brass",
         submitted: "Today, 09:30 AM",
         status: "pending",
@@ -1513,10 +1513,10 @@
         name: "Lokesh Heavy Duty Industrial Lathe 260",
         company: "Shree Shakti Engineering, Vadodara",
         type: "Industrial Conventional Lathe",
-        rate: "₹650/hr",
+        rate: "â‚¹650/hr",
         capacity: "8 hrs/day",
         envelope: "Max Diameter: 520 mm, Max Length: 1500 mm",
-        specs: "Spindle Bore: 80 mm · Motor: 7.5 HP · Speed Range: 16 to 1200 RPM",
+        specs: "Spindle Bore: 80 mm Â· Motor: 7.5 HP Â· Speed Range: 16 to 1200 RPM",
         material: "Mild Steel, Alloy Steel, Cast Iron",
         submitted: "Today, 11:15 AM",
         status: "pending",
@@ -1528,10 +1528,10 @@
         name: "Jyoti CNC Turning Center DX-200",
         company: "Kiran Toolcraft, Rajkot",
         type: "CNC Turning Center",
-        rate: "₹950/hr",
+        rate: "â‚¹950/hr",
         capacity: "5 hrs/day",
         envelope: "Max Turning Dia: 320 mm, Max Length: 600 mm",
-        specs: "Spindle Speed: 4,000 RPM · Chuck Size: 200 mm · 8 Station Turret",
+        specs: "Spindle Speed: 4,000 RPM Â· Chuck Size: 200 mm Â· 8 Station Turret",
         material: "Steel, Aluminium, Copper Alloys",
         submitted: "Yesterday, 04:45 PM",
         status: "pending",
@@ -2057,11 +2057,11 @@
         machine: "Haas CNC Turning Machine ST-20",
         buyer: "Apex Auto Components (Rajesh Sharma)",
         owner: "Patel Engineering (Kirit Patel, Rajkot)",
-        date: "25 Sep 2026 (10:00 AM – 08:00 PM)",
+        date: "25 Sep 2026 (10:00 AM â€“ 08:00 PM)",
         hours: "10 hours",
-        rate: "₹800/hr",
-        total: "₹8,000",
-        workDesc: "Turned shafts (mild steel EN8), 150 pieces, precision tolerance ±0.02 mm.",
+        rate: "â‚¹800/hr",
+        total: "â‚¹8,000",
+        workDesc: "Turned shafts (mild steel EN8), 150 pieces, precision tolerance Â±0.02 mm.",
         drawing: "Shaft_Drawing_RevB.pdf (Drawing attached)",
         status: "completed",
         paymentStatus: "successful",
@@ -2072,10 +2072,10 @@
         machine: "ACE Micromatic VMC 850V",
         buyer: "Metro Engineering Works (Sunil Rao)",
         owner: "Patel Engineering (Rajkot)",
-        date: "27 Sep 2026 (08:00 AM – 12:00 AM)",
+        date: "27 Sep 2026 (08:00 AM â€“ 12:00 AM)",
         hours: "16 hours (2 shifts)",
-        rate: "₹1,200/hr",
-        total: "₹19,200",
+        rate: "â‚¹1,200/hr",
+        total: "â‚¹19,200",
         workDesc: "VMC milling of die plates, aluminium 6061-T6, 20 sets.",
         drawing: "DiePlate_Master_3D.step",
         status: "in_progress",
@@ -2087,10 +2087,10 @@
         machine: "Haas VF-2 CNC Vertical Milling",
         buyer: "Siddhivinayak Fabricators (Amit Verma)",
         owner: "Patel Engineering (Rajkot)",
-        date: "28 Sep 2026 (10:00 AM – 04:00 PM)",
+        date: "28 Sep 2026 (10:00 AM â€“ 04:00 PM)",
         hours: "6 hours",
-        rate: "₹900/hr",
-        total: "₹5,400",
+        rate: "â‚¹900/hr",
+        total: "â‚¹5,400",
         workDesc: "Pocket milling and slotting on fixture baseplates.",
         drawing: "FixtureBase_Drawing.pdf",
         status: "confirmed",
@@ -2102,10 +2102,10 @@
         machine: "Lokesh Heavy Duty Industrial Lathe",
         buyer: "Kavita Hydraulics (Dharmesh Mehta)",
         owner: "Shree Shakti Engineering (Vadodara)",
-        date: "29 Sep 2026 (09:00 AM – 05:00 PM)",
+        date: "29 Sep 2026 (09:00 AM â€“ 05:00 PM)",
         hours: "8 hours",
-        rate: "₹650/hr",
-        total: "₹5,200",
+        rate: "â‚¹650/hr",
+        total: "â‚¹5,200",
         workDesc: "Rough turning of hydraulic cylinder sleeves, 12 pieces.",
         drawing: "Hydraulic_Sleeve_Spec.pdf",
         status: "payment_pending",
@@ -2117,10 +2117,10 @@
         machine: "Jyoti CNC Turning Center DX-200",
         buyer: "Bhavani Forgings (Nitin Joshi)",
         owner: "Kiran Toolcraft (Rajkot)",
-        date: "30 Sep 2026 (08:00 AM – 08:00 PM)",
+        date: "30 Sep 2026 (08:00 AM â€“ 08:00 PM)",
         hours: "12 hours",
-        rate: "₹950/hr",
-        total: "₹11,400",
+        rate: "â‚¹950/hr",
+        total: "â‚¹11,400",
         workDesc: "Forging flange facing and ID boring.",
         drawing: "Flange_Boring_Drawing.dwg",
         status: "accepted",
@@ -2132,10 +2132,10 @@
         machine: "Haas CNC Turning Machine ST-20",
         buyer: "Delta Gears & Shafts (Vijay Chawla)",
         owner: "Patel Engineering (Rajkot)",
-        date: "01 Oct 2026 (02:00 PM – 06:00 PM)",
+        date: "01 Oct 2026 (02:00 PM â€“ 06:00 PM)",
         hours: "4 hours",
-        rate: "₹800/hr",
-        total: "₹3,200",
+        rate: "â‚¹800/hr",
+        total: "â‚¹3,200",
         workDesc: "Test batch machining of small pinion blanks.",
         drawing: "PinionBlank_Test.pdf",
         status: "pending",
@@ -2248,10 +2248,10 @@
         brand: "Haas",
         model: "ST-20",
         location: "Rajkot, Gujarat",
-        rate: "₹800/hr",
+        rate: "â‚¹800/hr",
         capacity: "8 hrs/day",
-        envelope: "Max Dia: 320 mm · Max Length: 500 mm",
-        specs: "Haas CNC Control · 4,000 RPM · 12-Station Turret · Accuracy ±0.01 mm",
+        envelope: "Max Dia: 320 mm Â· Max Length: 500 mm",
+        specs: "Haas CNC Control Â· 4,000 RPM Â· 12-Station Turret Â· Accuracy Â±0.01 mm",
         materials: "Mild Steel, Alloy Steel, Aluminium, Brass",
         approved: true,
         status: "active"
@@ -2263,10 +2263,10 @@
         brand: "ACE Micromatic",
         model: "VMC-850V",
         location: "Rajkot, Gujarat",
-        rate: "₹1,200/hr",
+        rate: "â‚¹1,200/hr",
         capacity: "0 hrs/day",
         envelope: "X: 850 mm, Y: 500 mm, Z: 500 mm",
-        specs: "Fanuc 0i-MF · 8,000 RPM · 24 ATC · Table 1000 × 500 mm · Accuracy ±0.005 mm",
+        specs: "Fanuc 0i-MF Â· 8,000 RPM Â· 24 ATC Â· Table 1000 Ã— 500 mm Â· Accuracy Â±0.005 mm",
         materials: "Steel, Stainless Steel, Aluminium 6061/7075",
         approved: true,
         status: "active"
@@ -2278,10 +2278,10 @@
         brand: "Haas",
         model: "VF-2",
         location: "Rajkot, Gujarat",
-        rate: "₹900/hr",
+        rate: "â‚¹900/hr",
         capacity: "6 hrs/day",
         envelope: "X: 762 mm, Y: 406 mm, Z: 508 mm",
-        specs: "Haas Control · 7,500 RPM · 20-Pocket Carousel · Table 914 × 356 mm",
+        specs: "Haas Control Â· 7,500 RPM Â· 20-Pocket Carousel Â· Table 914 Ã— 356 mm",
         materials: "Alloy Steel, Cast Iron, Copper",
         approved: true,
         status: "active"
@@ -2293,10 +2293,10 @@
         brand: "Lokesh Machines",
         model: "260 Heavy",
         location: "Rajkot, Gujarat",
-        rate: "₹650/hr",
+        rate: "â‚¹650/hr",
         capacity: "0 hrs/day (Maintenance)",
-        envelope: "Max Turning Dia: 520 mm · Length: 1500 mm",
-        specs: "Spindle Bore: 80 mm · 7.5 HP Motor · Lead Screw Accuracy Grade A",
+        envelope: "Max Turning Dia: 520 mm Â· Length: 1500 mm",
+        specs: "Spindle Bore: 80 mm Â· 7.5 HP Motor Â· Lead Screw Accuracy Grade A",
         materials: "Mild Steel, Cast Iron, Forgings",
         approved: true,
         status: "maintenance"
@@ -2308,10 +2308,10 @@
         brand: "Jyoti CNC",
         model: "DX-200",
         location: "Rajkot, Gujarat",
-        rate: "₹950/hr",
+        rate: "â‚¹950/hr",
         capacity: "5 hrs/day (Awaiting Review)",
-        envelope: "Max Dia: 320 mm · Length: 600 mm",
-        specs: "Siemens 828D · 4,000 RPM · 8 Station Turret · 200 mm Chuck",
+        envelope: "Max Dia: 320 mm Â· Length: 600 mm",
+        specs: "Siemens 828D Â· 4,000 RPM Â· 8 Station Turret Â· 200 mm Chuck",
         materials: "Aluminium, Steel, Brass",
         approved: false,
         status: "pending"
@@ -2354,7 +2354,7 @@
           form.setAttribute("action", updateUrl || "#");
 
           var code = document.getElementById("edit-m-id");
-          if (code) code.textContent = btn.getAttribute("data-machine-code") || "—";
+          if (code) code.textContent = btn.getAttribute("data-machine-code") || "â€”";
 
           var fieldMap = {
             "edit-m-name": btn.getAttribute("data-name") || "",
@@ -2488,14 +2488,14 @@
         buyer: "Apex Auto Components (Rajesh Sharma)",
         machine: "Haas CNC Turning Machine ST-20",
         machineId: "M-1001",
-        date: "28 Oct 2026, 10:00 AM – 06:00 PM",
+        date: "28 Oct 2026, 10:00 AM â€“ 06:00 PM",
         hours: "8 hours",
         requestedHours: 8,
-        rate: "₹800/hr",
-        total: "₹6,400",
+        rate: "â‚¹800/hr",
+        total: "â‚¹6,400",
         material: "Mild Steel EN8",
         quantity: "120 pieces",
-        workDesc: "CNC turning of precision stepped shafts with keyway slots. Tight tolerance ±0.015 mm as per attached CAD drawing.",
+        workDesc: "CNC turning of precision stepped shafts with keyway slots. Tight tolerance Â±0.015 mm as per attached CAD drawing.",
         drawing: "Shaft_Component_Rev3.pdf",
         status: "payment_pending"
       },
@@ -2504,11 +2504,11 @@
         buyer: "Kavita Hydraulics (Dharmesh Mehta)",
         machine: "ACE Micromatic VMC 850V",
         machineId: "M-1002",
-        date: "28 Oct 2026, 08:00 AM – 08:00 PM",
+        date: "28 Oct 2026, 08:00 AM â€“ 08:00 PM",
         hours: "12 hours (2 shifts)",
         requestedHours: 12,
-        rate: "₹1,200/hr",
-        total: "₹14,400",
+        rate: "â‚¹1,200/hr",
+        total: "â‚¹14,400",
         material: "Aluminium 6061-T6",
         quantity: "30 sets",
         workDesc: "Milling and surface profiling of hydraulic manifold blocks with M12 tapped port holes.",
@@ -2520,11 +2520,11 @@
         buyer: "Delta Gears & Shafts (Vijay Chawla)",
         machine: "Haas VF-2 CNC Vertical Milling",
         machineId: "M-1003",
-        date: "30 Oct 2026, 02:00 PM – 06:00 PM",
+        date: "30 Oct 2026, 02:00 PM â€“ 06:00 PM",
         hours: "4 hours",
         requestedHours: 4,
-        rate: "₹900/hr",
-        total: "₹3,600",
+        rate: "â‚¹900/hr",
+        total: "â‚¹3,600",
         material: "Cast Steel Grade 2",
         quantity: "15 pieces",
         workDesc: "Keyway slotting and bolt pattern face milling on pinion drive blanks.",
@@ -2850,7 +2850,7 @@
             if (actionCell) {
               actionCell.innerHTML = '<button class="btn-im btn-im-outline btn-im-sm" type="button" data-action="owner-view-request" data-request-id="' + id + '"><i class="fa-solid fa-eye me-1" aria-hidden="true"></i><span>View</span></button> ' +
                 (isAccepted
-                  ? '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">Accepted · Awaiting Buyer Payment</span>'
+                  ? '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">Accepted Â· Awaiting Buyer Payment</span>'
                   : '<button class="btn-im btn-im-primary btn-im-sm" type="button" data-action="owner-accept-request" data-request-id="' + id + '"><i class="fa-solid fa-check me-1" aria-hidden="true"></i><span>Accept</span></button> ' +
                     '<button class="btn-im btn-im-danger btn-im-sm" type="button" data-action="owner-reject-request" data-request-id="' + id + '"><i class="fa-solid fa-xmark me-1" aria-hidden="true"></i><span>Reject</span></button>');
             }
@@ -2935,7 +2935,7 @@
           }
           var actionCell = row.querySelector(".booking-actions-cell");
           if (actionCell) {
-            actionCell.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="fa-solid fa-check-double me-1"></i>Completed · Review Eligible</span>';
+            actionCell.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="fa-solid fa-check-double me-1"></i>Completed Â· Review Eligible</span>';
           }
         }
         booking.status = "completed";
@@ -3042,7 +3042,7 @@
   })();
 
   /* ------------------------------------------------------------------------
-     Phase 6 – shared motion
+     Phase 6 â€“ shared motion
      A single IntersectionObserver reveals suitable section-level blocks once.
      Content is never hidden until the observer exists, and nothing is hidden
      at all when the visitor prefers reduced motion or the API is unavailable.
@@ -3185,4 +3185,91 @@
       element.style.removeProperty("--im-reveal-delay");
     });
   }
+
+  /* ------------------------------------------------------------------------
+     Owner machine image previews
+     ------------------------------------------------------------------------ */
+  document.querySelectorAll("[data-image-preview-input]").forEach(function (input) {
+    var selector = input.getAttribute("data-image-preview-target");
+    if (!selector) {
+      return;
+    }
+
+    var target = document.querySelector(selector);
+    if (!target) {
+      return;
+    }
+
+    var maxFiles = parseInt(input.getAttribute("data-image-max-files"), 10) || 0;
+    var maxBytes = parseInt(input.getAttribute("data-image-max-bytes"), 10) || 0;
+    var objectUrls = [];
+
+    var clearPreview = function () {
+      objectUrls.forEach(function (url) {
+        URL.revokeObjectURL(url);
+      });
+      objectUrls = [];
+      target.textContent = "";
+      target.hidden = true;
+    };
+
+    input.addEventListener("change", function () {
+      clearPreview();
+
+      var files = input.files ? Array.prototype.slice.call(input.files) : [];
+      if (!files.length) {
+        return;
+      }
+
+      var problems = [];
+
+      if (maxFiles && files.length > maxFiles) {
+        problems.push("Select no more than " + maxFiles + " image" + (maxFiles === 1 ? "" : "s") + " right now (based on remaining upload slots).");
+      }
+
+      var list = document.createElement("ul");
+      list.className = "machine-image-preview-list";
+
+      files.forEach(function (file) {
+        if (maxBytes && file.size > maxBytes) {
+          problems.push('"' + file.name + '" is larger than 5 MB.');
+        }
+
+        var item = document.createElement("li");
+        var preview = document.createElement("img");
+
+        if (file.type && file.type.indexOf("image/") === 0) {
+          var objectUrl = URL.createObjectURL(file);
+          objectUrls.push(objectUrl);
+          preview.src = objectUrl;
+          preview.alt = "Preview of " + file.name;
+        } else {
+          preview.alt = "Selected file " + file.name;
+        }
+
+        var label = document.createElement("span");
+        label.textContent = file.name;
+        item.appendChild(preview);
+        item.appendChild(label);
+        list.appendChild(item);
+      });
+
+      target.appendChild(list);
+
+      if (problems.length) {
+        var error = document.createElement("p");
+        error.className = "machine-image-preview-error";
+        error.textContent = problems.join(" ");
+        target.appendChild(error);
+      }
+
+      target.hidden = false;
+    });
+
+    if (input.form) {
+      input.form.addEventListener("reset", clearPreview);
+    }
+
+    window.addEventListener("pagehide", clearPreview);
+  });
 })();

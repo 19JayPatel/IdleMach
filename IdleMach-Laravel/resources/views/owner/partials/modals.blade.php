@@ -292,8 +292,7 @@
                     aria-describedby="edit-m-image-help"
                   />
                   <p class="form-text mb-0" id="edit-m-image-help">
-                    Image uploads are not part of this form. A project
-                    illustration remains in use.
+                    Manage this machine's images from the machine details page.
                   </p>
                 </div>
               </div>
@@ -362,7 +361,7 @@
                 separate step after approval.
               </div>
             </div>
-            <form id="form-add-machine" method="POST" action="{{ route('owner.machines.store') }}">
+            <form id="form-add-machine" method="POST" action="{{ route('owner.machines.store') }}" enctype="multipart/form-data">
               @csrf
               <div class="row g-3">
                 <div class="col-md-7">
@@ -522,19 +521,30 @@
                   </div>
                 </div>
                 <div class="col-12">
-                  <label class="form-label" for="add-m-image">Machine image</label>
+                  <label class="form-label" for="add-m-image">Machine images (optional)</label>
                   <input
-                    class="form-control"
+                    class="form-control @if ($errors->has('images') || $errors->has('images.*')) is-invalid @endif"
                     id="add-m-image"
+                    name="images[]"
                     type="file"
-                    accept="image/*"
-                    disabled
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    data-image-preview-input
+                    data-image-preview-target="#add-m-image-preview"
+                    data-image-max-files="{{ \App\Models\MachineImage::MAX_IMAGES }}"
+                    data-image-max-bytes="{{ \App\Models\MachineImage::MAX_SIZE_KB * 1024 }}"
                     aria-describedby="add-m-image-help"
                   />
                   <p class="form-text mb-0" id="add-m-image-help">
-                    Image uploads are not part of this step. A project
-                    illustration is shown instead.
+                    {{ \App\Models\MachineImage::uploadHelpText() }}
+                    Images are optional. Selected files must be chosen again if
+                    the form returns with validation errors.
                   </p>
+                  <div
+                    class="machine-image-preview"
+                    id="add-m-image-preview"
+                    hidden
+                  ></div>
                 </div>
               </div>
             </form>

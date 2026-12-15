@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\MachineImageController;
+use App\Http\Controllers\MachineSpecificationController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -102,6 +103,18 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
         Route::delete('/machines/{machine}/images/{image}', [MachineImageController::class, 'destroy'])
             ->whereNumber(['machine', 'image'])
             ->name('machines.images.destroy');
+
+        Route::post('/machines/{machine}/specifications', [MachineSpecificationController::class, 'store'])
+            ->whereNumber('machine')
+            ->name('machines.specifications.store');
+
+        Route::patch('/machines/{machine}/specifications/{specification}', [MachineSpecificationController::class, 'update'])
+            ->whereNumber(['machine', 'specification'])
+            ->name('machines.specifications.update');
+
+        Route::delete('/machines/{machine}/specifications/{specification}', [MachineSpecificationController::class, 'destroy'])
+            ->whereNumber(['machine', 'specification'])
+            ->name('machines.specifications.destroy');
 
         Route::get('/add-machine', [MachineController::class, 'create'])->name('add-machine');
 

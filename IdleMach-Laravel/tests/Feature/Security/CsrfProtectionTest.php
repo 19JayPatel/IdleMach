@@ -5,6 +5,7 @@ namespace Tests\Feature\Security;
 use App\Models\Company;
 use App\Models\Machine;
 use App\Models\MachineImage;
+use App\Models\MachineSpecification;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -202,6 +203,65 @@ class CsrfProtectionTest extends TestCase
         $this->assertFalse($image->fresh()->is_primary);
     }
 
+    public function test_specification_creation_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->post(route('owner.machines.specifications.store', $machine), [
+            'specification_name' => 'Spindle Speed',
+            'specification_value' => '4000 RPM',
+        ], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseMissing('machine_specifications', ['machine_id' => $machine->id]);
+    }
+
+    public function test_specification_update_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $specification = $this->createSpecification($machine, [
+            'specification_name' => 'Spindle Speed',
+            'specification_value' => '4000 RPM',
+        ]);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->patch(route('owner.machines.specifications.update', [$machine, $specification]), [
+            'specification_name' => 'Spindle Speed',
+            'specification_value' => '4500 RPM',
+        ], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseHas('machine_specifications', [
+            'id' => $specification->id,
+            'specification_value' => '4000 RPM',
+        ]);
+    }
+
+    public function test_specification_deletion_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $specification = $this->createSpecification($machine);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->delete(route('owner.machines.specifications.destroy', [$machine, $specification]), [], [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseHas('machine_specifications', ['id' => $specification->id]);
+    }
+
     /**
      * @return array{0: User, 1: Machine, 2: MachineImage|null}
      */
@@ -228,6 +288,23 @@ class CsrfProtectionTest extends TestCase
         ])->save();
 
         return [$owner, $machine, $image];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function createSpecification(Machine $machine, array $overrides = []): MachineSpecification
+    {
+        $specification = $machine->specifications()->make();
+        $specification->forceFill(array_merge([
+            'specification_name' => 'Motor Power',
+            'specification_value' => '15 kW',
+            'unit' => 'kW',
+            'sort_order' => 1,
+        ], $overrides));
+        $specification->save();
+
+        return $specification;
     }
 
     /**

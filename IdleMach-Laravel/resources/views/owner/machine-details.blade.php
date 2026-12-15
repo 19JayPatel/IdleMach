@@ -52,6 +52,11 @@
                 'inactive' => 'status-inactive',
                 default => 'status-pending',
             };
+            $specifications = $machine->specifications;
+            $maxSpecifications = \App\Models\MachineSpecification::MAX_PER_MACHINE;
+            $remainingSpecifications = max(0, $maxSpecifications - $specifications->count());
+            $editingSpecificationId = (int) old('specification_id', 0);
+            $showAddSpecForm = $errors->specificationCreate->any() || old('spec_form') === 'create';
           @endphp
 
           <section class="dashboard-card" aria-labelledby="machine-detail-heading">
@@ -77,21 +82,21 @@
                 <dd class="col-sm-8">{{ $machine->machine_code }}</dd>
 
                 <dt class="col-sm-4">Company</dt>
-                <dd class="col-sm-8">{{ $machine->company?->company_name ?: '—' }}</dd>
+                <dd class="col-sm-8">{{ $machine->company?->company_name ?: '�?"' }}</dd>
 
                 <dt class="col-sm-4">Machine type</dt>
                 <dd class="col-sm-8">{{ $machine->machine_type }}</dd>
 
                 <dt class="col-sm-4">Brand / model</dt>
                 <dd class="col-sm-8">
-                  {{ $machine->brand ?: '—' }} {{ $machine->model ? '('.$machine->model.')' : '' }}
+                  {{ $machine->brand ?: '�?"' }} {{ $machine->model ? '('.$machine->model.')' : '' }}
                 </dd>
 
                 <dt class="col-sm-4">Description</dt>
                 <dd class="col-sm-8">{{ $machine->description }}</dd>
 
                 <dt class="col-sm-4">Address</dt>
-                <dd class="col-sm-8">{{ $machine->address ?: '—' }}</dd>
+                <dd class="col-sm-8">{{ $machine->address ?: '�?"' }}</dd>
 
                 <dt class="col-sm-4">City</dt>
                 <dd class="col-sm-8">{{ $machine->city }}</dd>
@@ -123,6 +128,311 @@
                   Delete machine
                 </button>
               </form>
+            </div>
+          </section>
+
+          <section class="dashboard-card mt-4" aria-labelledby="machine-specifications-heading">
+            <div class="dashboard-card-header">
+              <h2 class="dashboard-card-title" id="machine-specifications-heading">
+                <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+                Machine specifications
+              </h2>
+              <span class="text-muted small">
+                {{ $specifications->count() }} of {{ $maxSpecifications }} specifications
+              </span>
+            </div>
+            <div class="dashboard-card-body">
+              @if (session('machine_spec_status'))
+                <div class="im-alert im-alert-success mb-3" role="status">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  <div>{{ session('machine_spec_status') }}</div>
+                </div>
+              @endif
+
+              @if ($errors->specificationCreate->any())
+                <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-specification-create-errors">
+                  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                  <div>
+                    <p class="mb-1">The specification could not be added:</p>
+                    <ul class="mb-0">
+                      @foreach ($errors->specificationCreate->all() as $message)
+                        <li>{{ $message }}</li>
+                      @endforeach
+                    </ul>
+                  </div>
+                </div>
+              @endif
+
+              @if ($errors->specificationUpdate->any())
+                <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-specification-update-errors">
+                  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                  <div>
+                    <p class="mb-1">The specification could not be updated:</p>
+                    <ul class="mb-0">
+                      @foreach ($errors->specificationUpdate->all() as $message)
+                        <li>{{ $message }}</li>
+                      @endforeach
+                    </ul>
+                  </div>
+                </div>
+              @endif
+
+              @if ($specifications->isEmpty())
+                <div class="empty-state mb-0" role="status">
+                  <div class="empty-state-icon">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                  </div>
+                  <h3 class="h5 mb-2">No specifications have been added yet</h3>
+                  <p class="text-muted mb-0">
+                    Add technical details to help buyers understand your machine's capabilities.
+                  </p>
+                </div>
+              @else
+                <span class="table-scroll-hint" hidden>
+                  <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
+                  Scroll the table sideways to see all columns.
+                </span>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Machine specifications table">
+                  <table class="im-table">
+                    <caption class="visually-hidden">
+                      Specifications for {{ $machine->name }}.
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Specification</th>
+                        <th scope="col">Value</th>
+                        <th scope="col">Unit</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @foreach ($specifications as $specification)
+                        @php
+                          $isEditing = $editingSpecificationId === (int) $specification->id;
+                          $editName = $isEditing ? old('specification_name', $specification->specification_name) : $specification->specification_name;
+                          $editValue = $isEditing ? old('specification_value', $specification->specification_value) : $specification->specification_value;
+                          $editUnit = $isEditing ? old('unit', $specification->unit) : $specification->unit;
+                        @endphp
+                        <tr>
+                          <td>
+                            <span class="table-cell-title">{{ $specification->specification_name }}</span>
+                          </td>
+                          <td>{{ $specification->specification_value }}</td>
+                          <td>{{ $specification->unit ?: '—' }}</td>
+                          <td>
+                            <div class="table-actions">
+                              <button
+                                class="btn-im btn-im-outline btn-im-sm"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#edit-spec-{{ $specification->id }}"
+                                aria-expanded="{{ $isEditing ? 'true' : 'false' }}"
+                                aria-controls="edit-spec-{{ $specification->id }}"
+                              >
+                                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                                Edit
+                              </button>
+                              <form
+                                class="owner-delete-spec-form"
+                                method="POST"
+                                action="{{ route('owner.machines.specifications.destroy', [$machine, $specification]) }}"
+                                data-confirm="Delete specification {{ $specification->specification_name }}? This cannot be undone."
+                              >
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn-im btn-im-danger btn-im-sm" type="submit">
+                                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                  Delete
+                                </button>
+                              </form>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colspan="4" class="p-0 border-0">
+                            <div class="collapse {{ $isEditing ? 'show' : '' }}" id="edit-spec-{{ $specification->id }}">
+                              <div class="p-3 border-top bg-light-subtle">
+                                <form
+                                  method="POST"
+                                  action="{{ route('owner.machines.specifications.update', [$machine, $specification]) }}"
+                                  class="row g-3 align-items-start"
+                                >
+                                  @csrf
+                                  @method('PATCH')
+                                  <input type="hidden" name="specification_id" value="{{ $specification->id }}" />
+                                  <div class="col-md-4">
+                                    <label class="form-label form-required" for="edit-spec-name-{{ $specification->id }}">Specification name</label>
+                                    <input
+                                      class="form-control @if ($isEditing && $errors->specificationUpdate->has('specification_name')) is-invalid @endif"
+                                      id="edit-spec-name-{{ $specification->id }}"
+                                      name="specification_name"
+                                      type="text"
+                                      value="{{ $editName }}"
+                                      maxlength="255"
+                                      required
+                                    />
+                                    @if ($isEditing)
+                                      @error('specification_name', 'specificationUpdate')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                      @enderror
+                                    @endif
+                                  </div>
+                                  <div class="col-md-4">
+                                    <label class="form-label form-required" for="edit-spec-value-{{ $specification->id }}">Specification value</label>
+                                    <input
+                                      class="form-control @if ($isEditing && $errors->specificationUpdate->has('specification_value')) is-invalid @endif"
+                                      id="edit-spec-value-{{ $specification->id }}"
+                                      name="specification_value"
+                                      type="text"
+                                      value="{{ $editValue }}"
+                                      maxlength="255"
+                                      required
+                                    />
+                                    @if ($isEditing)
+                                      @error('specification_value', 'specificationUpdate')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                      @enderror
+                                    @endif
+                                  </div>
+                                  <div class="col-md-4">
+                                    <label class="form-label" for="edit-spec-unit-{{ $specification->id }}">Unit (optional)</label>
+                                    <input
+                                      class="form-control @if ($isEditing && $errors->specificationUpdate->has('unit')) is-invalid @endif"
+                                      id="edit-spec-unit-{{ $specification->id }}"
+                                      name="unit"
+                                      type="text"
+                                      value="{{ $editUnit }}"
+                                      maxlength="255"
+                                      placeholder="e.g. RPM, kW, mm"
+                                    />
+                                    @if ($isEditing)
+                                      @error('unit', 'specificationUpdate')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                      @enderror
+                                    @endif
+                                  </div>
+                                  <div class="col-12 d-flex gap-2">
+                                    <button class="btn-im btn-im-primary btn-im-sm" type="submit">
+                                      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                                      Save changes
+                                    </button>
+                                    <button
+                                      class="btn-im btn-im-outline btn-im-sm"
+                                      type="button"
+                                      data-bs-toggle="collapse"
+                                      data-bs-target="#edit-spec-{{ $specification->id }}"
+                                      aria-controls="edit-spec-{{ $specification->id }}"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </form>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      @endforeach
+                    </tbody>
+                  </table>
+                </div>
+              @endif
+            </div>
+            <div class="dashboard-card-footer dashboard-card-footer-stack">
+              @if ($remainingSpecifications === 0)
+                <p class="form-text mb-0">
+                  This machine has reached the maximum of {{ $maxSpecifications }} specifications. Delete a specification before adding another.
+                </p>
+              @else
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <p class="form-text mb-0">
+                    You can add {{ $remainingSpecifications }} more specification{{ $remainingSpecifications === 1 ? '' : 's' }} for this machine.
+                  </p>
+                  <button
+                    class="btn-im btn-im-primary btn-im-sm"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#add-specification-form"
+                    aria-expanded="{{ $showAddSpecForm ? 'true' : 'false' }}"
+                    aria-controls="add-specification-form"
+                  >
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Add specification
+                  </button>
+                </div>
+
+                <div class="collapse {{ $showAddSpecForm ? 'show' : '' }} mt-3" id="add-specification-form">
+                  <form
+                    method="POST"
+                    action="{{ route('owner.machines.specifications.store', $machine) }}"
+                    class="row g-3 align-items-start"
+                  >
+                    @csrf
+                    <input type="hidden" name="spec_form" value="create" />
+                    <div class="col-md-4">
+                      <label class="form-label form-required" for="specification-name">Specification name</label>
+                      <input
+                        class="form-control @error('specification_name', 'specificationCreate') is-invalid @enderror"
+                        id="specification-name"
+                        name="specification_name"
+                        type="text"
+                        value="{{ old('spec_form') === 'create' ? old('specification_name') : '' }}"
+                        maxlength="255"
+                        placeholder="e.g. Spindle Speed"
+                        required
+                      />
+                      @error('specification_name', 'specificationCreate')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                      @enderror
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label form-required" for="specification-value">Specification value</label>
+                      <input
+                        class="form-control @error('specification_value', 'specificationCreate') is-invalid @enderror"
+                        id="specification-value"
+                        name="specification_value"
+                        type="text"
+                        value="{{ old('spec_form') === 'create' ? old('specification_value') : '' }}"
+                        maxlength="255"
+                        placeholder="e.g. 4000 RPM"
+                        required
+                      />
+                      @error('specification_value', 'specificationCreate')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                      @enderror
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="specification-unit">Unit (optional)</label>
+                      <input
+                        class="form-control @error('unit', 'specificationCreate') is-invalid @enderror"
+                        id="specification-unit"
+                        name="unit"
+                        type="text"
+                        value="{{ old('spec_form') === 'create' ? old('unit') : '' }}"
+                        maxlength="255"
+                        placeholder="e.g. RPM, kW, mm"
+                      />
+                      @error('unit', 'specificationCreate')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                      @enderror
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                      <button class="btn-im btn-im-primary btn-im-sm" type="submit">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        Save specification
+                      </button>
+                      <button
+                        class="btn-im btn-im-outline btn-im-sm"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#add-specification-form"
+                        aria-controls="add-specification-form"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              @endif
             </div>
           </section>
 
@@ -287,7 +597,7 @@
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         document
-          .querySelectorAll(".owner-delete-machine-detail-form, .owner-delete-machine-image-form")
+          .querySelectorAll(".owner-delete-machine-detail-form, .owner-delete-machine-image-form, .owner-delete-spec-form")
           .forEach(function (form) {
             form.addEventListener("submit", function (event) {
               var message = form.getAttribute("data-confirm") || "Delete this record?";

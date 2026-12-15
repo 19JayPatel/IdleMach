@@ -137,7 +137,10 @@ class MachineController extends Controller
     {
         $this->authorizeMachine($request, $machine, 'view');
 
-        $machine->load(['images' => fn ($query) => $query->ordered()]);
+        $machine->load([
+            'images' => fn ($query) => $query->ordered(),
+            'specifications' => fn ($query) => $query->ordered(),
+        ]);
 
         return view('owner.machine-details', compact('machine'));
     }

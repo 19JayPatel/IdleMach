@@ -262,6 +262,57 @@ class CsrfProtectionTest extends TestCase
         $this->assertDatabaseHas('machine_specifications', ['id' => $specification->id]);
     }
 
+    public function test_weekly_schedule_update_rejects_missing_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $this->seedWeeklySchedule($machine);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $response = $this->patch(route('owner.machines.weekly-schedule.update', $machine), $this->weeklySchedulePayload([
+            1 => ['is_available' => '1', 'start_time' => '10:00', 'end_time' => '17:00'],
+        ]), [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseHas('machine_weekly_schedules', [
+            'machine_id' => $machine->id,
+            'day_of_week' => 1,
+            'start_time' => '09:00:00',
+            'end_time' => '18:00:00',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_weekly_schedule_update_rejects_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $this->seedWeeklySchedule($machine);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $payload = $this->weeklySchedulePayload([
+            1 => ['is_available' => '1', 'start_time' => '10:00', 'end_time' => '17:00'],
+        ]);
+        $payload['_token'] = 'invalid-token';
+
+        $response = $this->patch(route('owner.machines.weekly-schedule.update', $machine), $payload, [
+            'Accept' => 'text/html',
+        ]);
+
+        $response->assertStatus(419);
+        $this->assertDatabaseHas('machine_weekly_schedules', [
+            'machine_id' => $machine->id,
+            'day_of_week' => 1,
+            'start_time' => '09:00:00',
+            'end_time' => '18:00:00',
+            'is_active' => true,
+        ]);
+    }
+
     /**
      * @return array{0: User, 1: Machine, 2: MachineImage|null}
      */
@@ -322,6 +373,53 @@ class CsrfProtectionTest extends TestCase
             'role' => User::ROLE_BUYER,
             'terms' => 'on',
         ], $overrides);
+    }
+
+    /**
+     * @param  array<int, array{is_available?: string, start_time?: string, end_time?: string}>  $dayOverrides
+     * @return array{schedule: array<int, array{is_available: string, start_time: string, end_time: string}>}
+     */
+    private function weeklySchedulePayload(array $dayOverrides = []): array
+    {
+        $schedule = [
+            1 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '18:00'],
+            2 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '18:00'],
+            3 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '18:00'],
+            4 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '18:00'],
+            5 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '18:00'],
+            6 => ['is_available' => '1', 'start_time' => '09:00', 'end_time' => '14:00'],
+            7 => ['is_available' => '0', 'start_time' => '', 'end_time' => ''],
+        ];
+
+        foreach ($dayOverrides as $day => $values) {
+            $schedule[$day] = array_merge($schedule[$day], $values);
+        }
+
+        return ['schedule' => $schedule];
+    }
+
+    private function seedWeeklySchedule(Machine $machine): void
+    {
+        $defaults = [
+            1 => ['09:00:00', '18:00:00', true],
+            2 => ['09:00:00', '18:00:00', true],
+            3 => ['09:00:00', '18:00:00', true],
+            4 => ['09:00:00', '18:00:00', true],
+            5 => ['09:00:00', '18:00:00', true],
+            6 => ['09:00:00', '14:00:00', true],
+            7 => ['00:00:00', '00:00:00', false],
+        ];
+
+        foreach ($defaults as $day => [$start, $end, $active]) {
+            $schedule = $machine->weeklySchedules()->make();
+            $schedule->day_of_week = $day;
+            $schedule->forceFill([
+                'start_time' => $start,
+                'end_time' => $end,
+                'is_active' => $active,
+            ]);
+            $schedule->save();
+        }
     }
 }
 

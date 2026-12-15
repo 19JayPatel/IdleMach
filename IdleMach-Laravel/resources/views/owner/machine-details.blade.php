@@ -20,6 +20,10 @@
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 Back to My Machines
               </a>
+              <a class="btn-im btn-im-outline" href="{{ route('owner.availability', ['machine' => $machine->id]) }}">
+                <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                Weekly availability
+              </a>
               <a class="btn-im btn-im-primary" href="{{ route('owner.machines.edit', $machine) }}">
                 <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                 Edit machine

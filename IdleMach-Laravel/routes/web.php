@@ -8,6 +8,7 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\MachineImageController;
 use App\Http\Controllers\MachineSpecificationController;
+use App\Http\Controllers\MachineWeeklyScheduleController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -118,9 +119,11 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
 
         Route::get('/add-machine', [MachineController::class, 'create'])->name('add-machine');
 
-        Route::get('/availability', function () {
-            return view('owner.availability');
-        })->name('availability');
+        Route::get('/availability', [MachineWeeklyScheduleController::class, 'index'])->name('availability');
+
+        Route::patch('/machines/{machine}/weekly-schedule', [MachineWeeklyScheduleController::class, 'update'])
+            ->whereNumber('machine')
+            ->name('machines.weekly-schedule.update');
 
         Route::get('/booking-requests', function () {
             return view('owner.booking-requests');

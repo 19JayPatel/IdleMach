@@ -1,8 +1,8 @@
-@extends('layouts.owner')
+﻿@extends('layouts.owner')
 
 @section('title', 'Machine Availability - IdleMach Owner')
 
-@section('meta_description', 'Owner machine capacity and weekly availability overview with per-machine booked and available hours.')
+@section('meta_description', 'Manage recurring weekly availability for machines owned by your company.')
 
 @section('page_title', 'Machine Availability')
 
@@ -12,8 +12,8 @@
               <p class="eyebrow">My business</p>
               <h1 class="dashboard-title">Machine Availability</h1>
               <p class="dashboard-subtitle">
-                Review booked and available capacity per machine, manage
-                availability windows, and inspect the weekly schedule.
+                Set the recurring weekly availability for each of your machines.
+                This schedule is used for future booking availability checks.
               </p>
             </div>
             <div class="dashboard-header-actions">
@@ -24,698 +24,276 @@
             </div>
           </div>
 
-          <section
-            class="dashboard-card"
-            aria-labelledby="availability-controls-heading"
-          >
-            <div class="dashboard-card-header">
-              <h2
-                class="dashboard-card-title"
-                id="availability-controls-heading"
-              >
-                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-                Availability controls
-              </h2>
-              <span class="text-muted small">Frontend interface only</span>
+          @if (session('availability_status'))
+            <div class="im-alert im-alert-success mb-3" role="status">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+              <div>{{ session('availability_status') }}</div>
             </div>
-            <div class="dashboard-card-body">
-              <form class="row g-3" id="owner-availability-form">
-                <div class="col-12 col-md-6">
-                  <label class="form-label" for="owner-availability-machine"
-                    >Machine</label
-                  >
-                  <select class="form-select" id="owner-availability-machine">
-                    <option selected>
-                      Haas CNC Turning Machine ST-20 (M-1001)
-                    </option>
-                    <option>ACE Micromatic VMC 850V (M-1002)</option>
-                    <option>Haas VF-2 CNC Vertical Milling (M-1003)</option>
-                    <option>
-                      Lokesh Heavy Duty Industrial Lathe 260 (M-1004)
-                    </option>
-                    <option>Jyoti CNC Turning Center DX-200 (M-1005)</option>
-                  </select>
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-availability-status"
-                    >Availability status</label
-                  >
-                  <select class="form-select" id="owner-availability-status">
-                    <option selected>Active</option>
-                    <option>Inactive</option>
-                    <option>Maintenance</option>
-                  </select>
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-availability-capacity"
-                    >Daily capacity (hrs)</label
-                  >
-                  <input
-                    class="form-control"
-                    id="owner-availability-capacity"
-                    type="number"
-                    min="0"
-                    max="24"
-                    step="1"
-                    value="10"
-                  />
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-availability-from"
-                    >Available from</label
-                  >
-                  <input
-                    class="form-control"
-                    id="owner-availability-from"
-                    type="date"
-                    value="2026-10-27"
-                  />
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-availability-to"
-                    >Available to</label
-                  >
-                  <input
-                    class="form-control"
-                    id="owner-availability-to"
-                    type="date"
-                    value="2026-11-30"
-                  />
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-unavailable-from"
-                    >Unavailable from</label
-                  >
-                  <input
-                    class="form-control"
-                    id="owner-unavailable-from"
-                    type="date"
-                  />
-                </div>
-                <div class="col-6 col-md-3">
-                  <label class="form-label" for="owner-unavailable-to"
-                    >Unavailable to</label
-                  >
-                  <input
-                    class="form-control"
-                    id="owner-unavailable-to"
-                    type="date"
-                  />
-                </div>
-                <div class="col-12">
-                  <label class="form-label" for="owner-availability-notes"
-                    >Availability notes</label
-                  >
-                  <textarea
-                    class="form-control"
-                    id="owner-availability-notes"
-                    rows="2"
-                    placeholder="Example: maintenance window, shift pattern, or holiday closure."
-                  ></textarea>
-                </div>
-                <div class="col-12 d-flex flex-wrap gap-2">
-                  <button class="btn-im btn-im-primary" type="submit">
-                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                    Save availability
-                  </button>
-                  <button class="btn-im btn-im-outline" type="reset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    Reset form
-                  </button>
-                </div>
-              </form>
-              <div
-                class="im-alert im-alert-success mt-3 mb-0"
-                id="owner-availability-feedback"
-                role="status"
-                hidden
-              >
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <div>
-                  Availability updated locally for this preview. No calendar,
-                  booking, or database record was changed.
-                </div>
+          @endif
+
+          @if ($errors->any())
+            <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-availability-validation-alert">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <div>
+                <p class="mb-1">The weekly schedule could not be saved:</p>
+                <ul class="mb-0">
+                  @foreach ($errors->all() as $message)
+                    <li>{{ $message }}</li>
+                  @endforeach
+                </ul>
               </div>
             </div>
-            <div class="dashboard-card-footer">
-              <span
-                >Only approved and active machines can receive new booking
-                requests. Maintenance and inactive machines remain
-                blocked.</span
-              >
-            </div>
-          </section>
+          @endif
 
-          <!-- Priority section: machine availability -->
-          <section
-            class="dashboard-card"
-            id="machine-availability"
-            aria-labelledby="machine-availability-heading"
-          >
-            <div class="dashboard-card-header">
-              <h2
-                class="dashboard-card-title"
-                id="machine-availability-heading"
-              >
-                <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                Machine availability and capacity
-              </h2>
-              <div class="dashboard-card-actions">
+          @if ($machines->isEmpty())
+            <section class="dashboard-card" aria-labelledby="availability-empty-heading">
+              <div class="dashboard-card-header">
+                <h2 class="dashboard-card-title" id="availability-empty-heading">
+                  <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                  Weekly schedule
+                </h2>
               </div>
-            </div>
-            <div class="dashboard-card-body">
-              <div class="row g-4 align-items-start">
-                <div class="col-lg-8">
-                  <div class="capacity-grid">
-                    <div class="capacity-card">
-                      <div class="capacity-card-head">
-                        <div>
-                          <p class="capacity-card-title">
-                            Haas CNC Turning Machine ST-20
-                          </p>
-                          <p class="capacity-card-sub">
-                            M-1001 &middot; CNC Turning &middot; Active
-                          </p>
-                        </div>
-                        <span class="status-badge status-active">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Active
-                        </span>
-                      </div>
-                      <div
-                        class="capacity-visual-bar"
-                        role="img"
-                        aria-label="2 of 10 daily hours booked, 8 hours available"
-                      >
-                        <span
-                          class="capacity-segment segment-booked"
-                          style="width: 20%"
-                        ></span>
-                        <span
-                          class="capacity-segment segment-available"
-                          style="width: 80%"
-                        ></span>
-                      </div>
-                      <div class="capacity-legend">
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-booked"
-                            aria-hidden="true"
-                          ></span>
-                          Booked 2 hrs
-                        </span>
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-available"
-                            aria-hidden="true"
-                          ></span>
-                          Available 8 hrs
-                        </span>
-                      </div>
-                      <div class="capacity-value-row">
-                        <div class="capacity-value">
-                          <span>Total capacity</span>
-                          <strong>10 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Booked capacity</span>
-                          <strong>2 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Available capacity</span>
-                          <strong>8 hrs/day</strong>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="capacity-card">
-                      <div class="capacity-card-head">
-                        <div>
-                          <p class="capacity-card-title">
-                            ACE Micromatic VMC 850V
-                          </p>
-                          <p class="capacity-card-sub">
-                            M-1002 &middot; 3-Axis VMC &middot; Active, fully
-                            booked
-                          </p>
-                        </div>
-                        <span class="status-badge status-active">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Active
-                        </span>
-                      </div>
-                      <div
-                        class="capacity-visual-bar"
-                        role="img"
-                        aria-label="All 12 daily hours booked, 0 hours available"
-                      >
-                        <span
-                          class="capacity-segment segment-booked"
-                          style="width: 100%"
-                        ></span>
-                      </div>
-                      <div class="capacity-legend">
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-booked"
-                            aria-hidden="true"
-                          ></span>
-                          Booked 12 hrs
-                        </span>
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-available"
-                            aria-hidden="true"
-                          ></span>
-                          Available 0 hrs
-                        </span>
-                      </div>
-                      <div class="capacity-value-row">
-                        <div class="capacity-value">
-                          <span>Total capacity</span>
-                          <strong>12 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Booked capacity</span>
-                          <strong>12 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Available capacity</span>
-                          <strong>0 hrs/day</strong>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="capacity-card">
-                      <div class="capacity-card-head">
-                        <div>
-                          <p class="capacity-card-title">
-                            Haas VF-2 CNC Vertical Milling
-                          </p>
-                          <p class="capacity-card-sub">
-                            M-1003 &middot; CNC Milling &middot; Active
-                          </p>
-                        </div>
-                        <span class="status-badge status-active">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Active
-                        </span>
-                      </div>
-                      <div
-                        class="capacity-visual-bar"
-                        role="img"
-                        aria-label="2 of 8 daily hours booked, 6 hours available"
-                      >
-                        <span
-                          class="capacity-segment segment-booked"
-                          style="width: 25%"
-                        ></span>
-                        <span
-                          class="capacity-segment segment-available"
-                          style="width: 75%"
-                        ></span>
-                      </div>
-                      <div class="capacity-legend">
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-booked"
-                            aria-hidden="true"
-                          ></span>
-                          Booked 2 hrs
-                        </span>
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-available"
-                            aria-hidden="true"
-                          ></span>
-                          Available 6 hrs
-                        </span>
-                      </div>
-                      <div class="capacity-value-row">
-                        <div class="capacity-value">
-                          <span>Total capacity</span>
-                          <strong>8 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Booked capacity</span>
-                          <strong>2 hrs/day</strong>
-                        </div>
-                        <div class="capacity-value">
-                          <span>Available capacity</span>
-                          <strong>6 hrs/day</strong>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="capacity-card capacity-card-muted">
-                      <div class="capacity-card-head">
-                        <div>
-                          <p class="capacity-card-title">
-                            Lokesh Heavy Duty Industrial Lathe 260
-                          </p>
-                          <p class="capacity-card-sub">
-                            M-1004 &middot; Industrial Lathe &middot;
-                            Maintenance
-                          </p>
-                        </div>
-                        <span class="status-badge status-maintenance">
-                          <i class="fa-solid fa-wrench" aria-hidden="true"></i>
-                          Maintenance
-                        </span>
-                      </div>
-                      <div
-                        class="capacity-visual-bar"
-                        role="img"
-                        aria-label="8 daily hours unavailable for maintenance"
-                      >
-                        <span
-                          class="capacity-segment segment-maintenance"
-                          style="width: 100%"
-                        ></span>
-                      </div>
-                      <div class="capacity-legend">
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-maintenance"
-                            aria-hidden="true"
-                          ></span>
-                          Maintenance 8 hrs
-                        </span>
-                        <span class="capacity-legend-item">
-                          <span
-                            class="capacity-legend-dot segment-available"
-                            aria-hidden="true"
-                          ></span>
-                          Available 0 hrs
-                        </span>
-                      </div>
-                      <p class="capacity-unavailable-note">
-                        <i class="fa-solid fa-wrench me-1" aria-hidden="true"></i>
-                        Unavailable 27&ndash;29 Oct 2026. Excluded from active
-                        capacity totals; cannot receive new requests.
-                      </p>
-                    </div>
+              <div class="dashboard-card-body">
+                <div class="empty-state mb-0" role="status">
+                  <div class="empty-state-icon">
+                    <i class="fa-solid fa-gears" aria-hidden="true"></i>
                   </div>
-
-                  <div class="im-alert im-alert-info mt-4" role="note">
-                    <i class="fa-solid fa-calculator" aria-hidden="true"></i>
-                    <div>
-                      <strong>Capacity formula:</strong>
-                      Available Capacity = Total Capacity &minus; Booked
-                      Capacity. The three active lines show 30 hrs/day
-                      total, 16 hrs/day booked, and 14 hrs/day available. The
-                      maintenance line is excluded from these totals.
-                    </div>
-                  </div>
-                </div>
-
-                <div class="col-lg-4">
-                  <figure class="owner-capacity-figure-wrap mb-0">
-                    <img
-                      class="owner-capacity-figure"
-                      src="{{ asset('assets/images/owner-capacity.svg') }}"
-                      alt="Illustration of an owner capacity plan with weekly working hours."
-                      width="720"
-                      height="560"
-                      loading="lazy"
-                    />
-                  </figure>
+                  <h3 class="h5 mb-2">No machines available</h3>
+                  <p class="text-muted mb-3">
+                    Add a machine first, then configure its weekly availability.
+                  </p>
+                  <a class="btn-im btn-im-primary" href="{{ route('owner.add-machine') }}">
+                    <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                    Add machine
+                  </a>
                 </div>
               </div>
+            </section>
+          @else
+            <section class="dashboard-card" aria-labelledby="availability-machine-heading">
+              <div class="dashboard-card-header">
+                <h2 class="dashboard-card-title" id="availability-machine-heading">
+                  <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                  Select machine
+                </h2>
+                <span class="text-muted small">{{ $machines->count() }} {{ \Illuminate\Support\Str::plural('machine', $machines->count()) }}</span>
+              </div>
+              <div class="dashboard-card-body">
+                <form method="GET" action="{{ route('owner.availability') }}" class="row g-3 align-items-end" id="owner-availability-machine-form">
+                  <div class="col-12 col-md-8">
+                    <label class="form-label" for="owner-availability-machine">Machine</label>
+                    <select class="form-select" id="owner-availability-machine" name="machine">
+                      @foreach ($machines as $machineOption)
+                        <option value="{{ $machineOption->id }}" @selected($selectedMachine && (int) $selectedMachine->id === (int) $machineOption->id)>
+                          {{ $machineOption->name }} ({{ $machineOption->machine_code }})
+                        </option>
+                      @endforeach
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <button class="btn-im btn-im-outline w-100" type="submit">
+                      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                      Load schedule
+                    </button>
+                  </div>
+                </form>
+                @if ($selectedMachine)
+                  <p class="form-text mt-3 mb-0">
+                    Editing schedule for <strong>{{ $selectedMachine->name }}</strong> ({{ $selectedMachine->machine_code }}).
+                    Approval: {{ ucfirst($selectedMachine->approval_status) }}. Operational status: {{ ucfirst($selectedMachine->operational_status) }}.
+                  </p>
+                @endif
+              </div>
+            </section>
 
-              <div class="dashboard-availability-week mt-4">
-                <div class="dashboard-overview-head">
-                  <h3 class="dashboard-overview-title" id="weekly-availability-heading">
-                    Weekly availability &mdash; Haas CNC Turning Machine ST-20
-                  </h3>
-                </div>
-                <span class="table-scroll-hint" hidden>
-                  <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
-                  Scroll the table sideways to see all columns.
+            <section class="dashboard-card mt-4" aria-labelledby="weekly-schedule-heading">
+              <div class="dashboard-card-header">
+                <h2 class="dashboard-card-title" id="weekly-schedule-heading">
+                  <i class="fa-solid fa-calendar-week" aria-hidden="true"></i>
+                  Weekly schedule
+                </h2>
+                <span class="text-muted small">Recurring local times ({{ config('app.timezone') }})</span>
+              </div>
+              <div class="dashboard-card-body">
+                @if (! $selectedMachine)
+                  <div class="empty-state mb-0" role="status">
+                    <p class="mb-0 text-muted">Select a machine to view its weekly schedule.</p>
+                  </div>
+                @else
+                  <p class="form-text">
+                    Mark each day as available or unavailable. For available days, provide a start and end time.
+                    End time must be later than start time. Overnight availability is not supported.
+                  </p>
+                  @php
+                    $hasMultiplePeriods = collect($scheduleByDay)->contains(fn ($day) => is_array($day) && ! empty($day['has_multiple_periods']));
+                  @endphp
+                  @if ($hasMultiplePeriods)
+                    <div class="im-alert im-alert-danger mb-3" role="alert">
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                      <div>
+                        This machine has multiple availability periods on at least one day. This form supports one period per day and cannot safely overwrite those records.
+                        No changes can be saved until the schedule is corrected.
+                      </div>
+                    </div>
+                  @endif
+                  <form method="POST" action="{{ route('owner.machines.weekly-schedule.update', $selectedMachine) }}" id="owner-weekly-schedule-form">
+                    @csrf
+                    @method('PATCH')
+
+                    <span class="table-scroll-hint" hidden>
+                      <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
+                      Scroll the table sideways to see all columns.
+                    </span>
+                    <div class="table-responsive" tabindex="0" role="region" aria-label="Weekly availability schedule table">
+                      <table class="im-table availability-week-table">
+                        <caption class="visually-hidden">Weekly availability schedule for {{ $selectedMachine->name }}.</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Day</th>
+                            <th scope="col">Available</th>
+                            <th scope="col">Start time</th>
+                            <th scope="col">End time</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @foreach ($dayNames as $dayNumber => $dayName)
+                            @php
+                              $saved = $scheduleByDay[$dayNumber] ?? ['is_available' => false, 'start_time' => '', 'end_time' => ''];
+                              $oldAvailable = old("schedule.$dayNumber.is_available");
+                              $isAvailable = $oldAvailable !== null
+                                  ? ($oldAvailable === '1' || $oldAvailable === 1 || $oldAvailable === true || $oldAvailable === 'true')
+                                  : (bool) ($saved['is_available'] ?? false);
+                              $startValue = old("schedule.$dayNumber.start_time", $saved['start_time'] ?? '');
+                              $endValue = old("schedule.$dayNumber.end_time", $saved['end_time'] ?? '');
+                              $rowId = 'schedule-day-' . $dayNumber;
+                            @endphp
+                            <tr data-availability-row="{{ $dayNumber }}">
+                              <td>
+                                <span class="table-cell-title">{{ $dayName }}</span>
+                              </td>
+                              <td>
+                                <input type="hidden" name="schedule[{{ $dayNumber }}][is_available]" value="0">
+                                <div class="form-check form-switch">
+                                  <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    id="{{ $rowId }}-available"
+                                    name="schedule[{{ $dayNumber }}][is_available]"
+                                    value="1"
+                                    @checked($isAvailable)
+                                    data-availability-toggle="{{ $dayNumber }}"
+                                  >
+                                  <label class="form-check-label" for="{{ $rowId }}-available">
+                                    <span class="visually-hidden">{{ $dayName }} available</span>
+                                    <span data-availability-label="{{ $dayNumber }}">{{ $isAvailable ? 'Available' : 'Unavailable' }}</span>
+                                  </label>
+                                </div>
+                                @error("schedule.$dayNumber.is_available")
+                                  <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                              </td>
+                              <td>
+                                <label class="visually-hidden" for="{{ $rowId }}-start">{{ $dayName }} start time</label>
+                                <input
+                                  class="form-control @error("schedule.$dayNumber.start_time") is-invalid @enderror"
+                                  type="time"
+                                  id="{{ $rowId }}-start"
+                                  name="schedule[{{ $dayNumber }}][start_time]"
+                                  value="{{ $startValue }}"
+                                  step="60"
+                                  data-availability-time="start"
+                                  data-day="{{ $dayNumber }}"
+                                  @disabled(! $isAvailable)
+                                >
+                                @error("schedule.$dayNumber.start_time")
+                                  <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                              </td>
+                              <td>
+                                <label class="visually-hidden" for="{{ $rowId }}-end">{{ $dayName }} end time</label>
+                                <input
+                                  class="form-control @error("schedule.$dayNumber.end_time") is-invalid @enderror"
+                                  type="time"
+                                  id="{{ $rowId }}-end"
+                                  name="schedule[{{ $dayNumber }}][end_time]"
+                                  value="{{ $endValue }}"
+                                  step="60"
+                                  data-availability-time="end"
+                                  data-day="{{ $dayNumber }}"
+                                  @disabled(! $isAvailable)
+                                >
+                                @error("schedule.$dayNumber.end_time")
+                                  <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                              </td>
+                            </tr>
+                          @endforeach
+                        </tbody>
+                      </table>
+                    </div>
+
+                    @error('schedule')
+                      <div class="invalid-feedback d-block mt-2">{{ $message }}</div>
+                    @enderror
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                      <button class="btn-im btn-im-primary" type="submit">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        Save weekly schedule
+                      </button>
+                      <a class="btn-im btn-im-outline" href="{{ route('owner.availability', ['machine' => $selectedMachine->id]) }}">
+                        Reset
+                      </a>
+                    </div>
+                  </form>
+                @endif
+              </div>
+              <div class="dashboard-card-footer">
+                <span>
+                  Weekly schedules define recurring availability only. They do not create bookings, do not override existing bookings,
+                  and do not make a machine publicly bookable by themselves. Date-specific exceptions and reserved periods are future features.
                 </span>
-                <div
-                  class="table-responsive"
-                  tabindex="0"
-                  role="region"
-                  aria-labelledby="weekly-availability-heading"
-                >
-                  <table class="im-table availability-week-table">
-                    <caption class="visually-hidden">
-                      Weekly availability for machine M-1001.
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Day</th>
-                        <th scope="col">Working window</th>
-                        <th scope="col">Booked window</th>
-                        <th scope="col">Availability state</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Monday</td>
-                        <td>09:00 AM &ndash; 06:00 PM</td>
-                        <td>No booking</td>
-                        <td>
-                          <span class="status-badge status-available">
-                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                            Available
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Tuesday</td>
-                        <td>09:00 AM &ndash; 06:00 PM</td>
-                        <td>No booking</td>
-                        <td>
-                          <span class="status-badge status-available">
-                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                            Available
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Wednesday</td>
-                        <td>09:00 AM &ndash; 06:00 PM</td>
-                        <td>10:00 AM &ndash; 12:00 PM (2 hrs)</td>
-                        <td>
-                          <span class="status-badge status-booked">
-                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
-                            Partially booked
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Thursday</td>
-                        <td>09:00 AM &ndash; 06:00 PM</td>
-                        <td>No booking</td>
-                        <td>
-                          <span class="status-badge status-available">
-                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                            Available
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Friday</td>
-                        <td>09:00 AM &ndash; 06:00 PM</td>
-                        <td>No booking</td>
-                        <td>
-                          <span class="status-badge status-available">
-                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                            Available
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Saturday</td>
-                        <td>09:00 AM &ndash; 02:00 PM</td>
-                        <td>Maintenance window</td>
-                        <td>
-                          <span class="status-badge status-maintenance">
-                            <i class="fa-solid fa-wrench" aria-hidden="true"></i>
-                            Maintenance
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Sunday</td>
-                        <td>Closed</td>
-                        <td>Unavailable</td>
-                        <td>
-                          <span class="status-badge status-unavailable">
-                            <i class="fa-solid fa-circle-minus" aria-hidden="true"></i>
-                            Unavailable
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p class="preview-footnote mt-2 mb-0">
-                  Editing capacity does not create a live calendar or reserve
-                  hours.
-                </p>
               </div>
-            </div>
-            <div class="dashboard-card-footer">
-              <span
-                >Only approved and active machines can receive new booking
-                requests. Maintenance, inactive, pending, and rejected listings
-                remain blocked.</span
-              >
-            </div>
-          </section>
-
-          <section
-            class="dashboard-card"
-            id="availability-schedule"
-            aria-labelledby="availability-schedule-heading"
-          >
-            <div class="dashboard-card-header">
-              <h2
-                class="dashboard-card-title"
-                id="availability-schedule-heading"
-              >
-                <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                Schedule preview &mdash; Haas CNC Turning Machine ST-20
-              </h2>
-              <span class="stat-demo-badge">Sample week</span>
-            </div>
-            <div class="dashboard-card-body dashboard-card-body-flush">
-              <span class="table-scroll-hint" hidden>
-                <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
-                Scroll the table sideways to see all columns.
-              </span>
-              <div
-                class="table-responsive"
-                tabindex="0"
-                role="region"
-                aria-label="Machine availability schedule"
-              >
-                <table class="im-table availability-week-table">
-                  <caption class="visually-hidden">
-                    Daily availability schedule for machine M-1001.
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Date</th>
-                      <th scope="col">Day</th>
-                      <th scope="col">Working window</th>
-                      <th scope="col">Availability state</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>27 Oct 2026</td>
-                      <td>Tuesday</td>
-                      <td>09:00 AM &ndash; 06:00 PM</td>
-                      <td>
-                        <span class="status-badge status-available">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Available
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>28 Oct 2026</td>
-                      <td>Wednesday</td>
-                      <td>09:00 AM &ndash; 06:00 PM</td>
-                      <td>
-                        <span class="status-badge status-booked">
-                          <i
-                            class="fa-solid fa-calendar-check"
-                            aria-hidden="true"
-                          ></i>
-                          Partially booked
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>29 Oct 2026</td>
-                      <td>Thursday</td>
-                      <td>09:00 AM &ndash; 06:00 PM</td>
-                      <td>
-                        <span class="status-badge status-available">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Available
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>30 Oct 2026</td>
-                      <td>Friday</td>
-                      <td>09:00 AM &ndash; 06:00 PM</td>
-                      <td>
-                        <span class="status-badge status-available">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Available
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>31 Oct 2026</td>
-                      <td>Saturday</td>
-                      <td>09:00 AM &ndash; 02:00 PM</td>
-                      <td>
-                        <span class="status-badge status-maintenance">
-                          <i class="fa-solid fa-wrench" aria-hidden="true"></i>
-                          Maintenance
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>01 Nov 2026</td>
-                      <td>Sunday</td>
-                      <td>Closed</td>
-                      <td>
-                        <span class="status-badge status-unavailable">
-                          <i
-                            class="fa-solid fa-circle-minus"
-                            aria-hidden="true"
-                          ></i>
-                          Unavailable
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>02 Nov 2026</td>
-                      <td>Monday</td>
-                      <td>09:00 AM &ndash; 06:00 PM</td>
-                      <td>
-                        <span class="status-badge status-available">
-                          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                          Available
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div class="dashboard-card-footer">
-              <span
-                >Schedule preview complements the weekly availability table.
-                Editing controls are frontend-only and do not create a live
-                calendar or reserve hours.</span
-              >
-            </div>
-          </section>
+            </section>
+          @endif
 
 @push('scripts')
     <script>
       document.addEventListener("DOMContentLoaded", function () {
-        var form = document.getElementById("owner-availability-form");
-        var feedback = document.getElementById("owner-availability-feedback");
-        if (!form || !feedback) {
-          return;
+        var machineSelect = document.getElementById("owner-availability-machine");
+        var machineForm = document.getElementById("owner-availability-machine-form");
+        if (machineSelect && machineForm) {
+          machineSelect.addEventListener("change", function () {
+            machineForm.submit();
+          });
         }
-        form.addEventListener("submit", function (event) {
-          event.preventDefault();
-          feedback.hidden = false;
-        });
-        form.addEventListener("reset", function () {
-          feedback.hidden = true;
+
+        document.querySelectorAll("[data-availability-toggle]").forEach(function (toggle) {
+          var day = toggle.getAttribute("data-availability-toggle");
+          var row = document.querySelector('[data-availability-row="' + day + '"]');
+          var label = document.querySelector('[data-availability-label="' + day + '"]');
+          if (!row) {
+            return;
+          }
+
+          function sync() {
+            var enabled = toggle.checked;
+            row.querySelectorAll('[data-availability-time]').forEach(function (input) {
+              input.disabled = !enabled;
+              if (!enabled) {
+                input.value = "";
+              }
+            });
+            if (label) {
+              label.textContent = enabled ? "Available" : "Unavailable";
+            }
+          }
+
+          toggle.addEventListener("change", sync);
+          if (label) {
+            label.textContent = toggle.checked ? "Available" : "Unavailable";
+          }
         });
       });
     </script>

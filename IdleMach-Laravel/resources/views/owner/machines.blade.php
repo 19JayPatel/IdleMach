@@ -269,7 +269,7 @@
                               </button>
                               <a
                                 class="btn-im btn-im-outline btn-im-sm"
-                                href="{{ route('owner.availability') }}"
+                                href="{{ route('owner.availability', ['machine' => $machine->id]) }}"
                               >
                                 <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
                                 Availability

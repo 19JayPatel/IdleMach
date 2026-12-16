@@ -19,6 +19,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class MachineReservedPeriod extends Model
 {
+    public const STATUS_ACTIVE = 'active';
+
+    /**
+     * @var list<string>
+     */
+    public const STATUSES = [self::STATUS_ACTIVE];
+
     /**
      * Get the attributes that should be cast.
      *

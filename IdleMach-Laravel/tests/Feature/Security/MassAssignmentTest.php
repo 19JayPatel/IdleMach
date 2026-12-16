@@ -196,6 +196,30 @@ class MassAssignmentTest extends TestCase
         $this->assertSame('Updated reserved reason', $reservedPeriod->reason);
     }
 
+    public function test_machine_reserved_period_status_is_not_mass_assignable(): void
+    {
+        [$machine] = $this->twoMachines();
+        $reservedPeriod = new MachineReservedPeriod([
+            'reserved_date' => '2026-12-03',
+            'start_time' => '10:00:00',
+            'end_time' => '12:00:00',
+            'reason' => 'Reserved',
+            'status' => 'inactive',
+        ]);
+        $reservedPeriod->forceFill(['machine_id' => $machine->id])->save();
+        $reservedPeriod = $reservedPeriod->fresh();
+
+        $this->assertSame(MachineReservedPeriod::STATUS_ACTIVE, $reservedPeriod->status);
+
+        $reservedPeriod->fill([
+            'status' => 'inactive',
+            'reason' => 'Server-controlled status test',
+        ]);
+
+        $this->assertSame(MachineReservedPeriod::STATUS_ACTIVE, $reservedPeriod->status);
+        $this->assertSame('Server-controlled status test', $reservedPeriod->reason);
+    }
+
     private function createUserWithRole(string $role, string $status = User::STATUS_ACTIVE, ?string $email = null): User
     {
         $user = User::factory()->create($email ? ['email' => $email] : []);

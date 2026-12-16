@@ -5,8 +5,11 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\MachineAvailabilityExceptionController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\MachineImageController;
+use App\Http\Controllers\MachineOperationalStatusController;
+use App\Http\Controllers\MachineReservedPeriodController;
 use App\Http\Controllers\MachineSpecificationController;
 use App\Http\Controllers\MachineWeeklyScheduleController;
 use App\Http\Controllers\ProfileController;
@@ -124,6 +127,34 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
         Route::patch('/machines/{machine}/weekly-schedule', [MachineWeeklyScheduleController::class, 'update'])
             ->whereNumber('machine')
             ->name('machines.weekly-schedule.update');
+
+        Route::post('/machines/{machine}/availability-exceptions', [MachineAvailabilityExceptionController::class, 'store'])
+            ->whereNumber('machine')
+            ->name('machines.availability-exceptions.store');
+
+        Route::patch('/machines/{machine}/availability-exceptions/{exception}', [MachineAvailabilityExceptionController::class, 'update'])
+            ->whereNumber(['machine', 'exception'])
+            ->name('machines.availability-exceptions.update');
+
+        Route::delete('/machines/{machine}/availability-exceptions/{exception}', [MachineAvailabilityExceptionController::class, 'destroy'])
+            ->whereNumber(['machine', 'exception'])
+            ->name('machines.availability-exceptions.destroy');
+
+        Route::post('/machines/{machine}/reserved-periods', [MachineReservedPeriodController::class, 'store'])
+            ->whereNumber('machine')
+            ->name('machines.reserved-periods.store');
+
+        Route::patch('/machines/{machine}/reserved-periods/{reservedPeriod}', [MachineReservedPeriodController::class, 'update'])
+            ->whereNumber(['machine', 'reservedPeriod'])
+            ->name('machines.reserved-periods.update');
+
+        Route::delete('/machines/{machine}/reserved-periods/{reservedPeriod}', [MachineReservedPeriodController::class, 'destroy'])
+            ->whereNumber(['machine', 'reservedPeriod'])
+            ->name('machines.reserved-periods.destroy');
+
+        Route::patch('/machines/{machine}/operational-status', [MachineOperationalStatusController::class, 'update'])
+            ->whereNumber('machine')
+            ->name('machines.operational-status.update');
 
         Route::get('/booking-requests', function () {
             return view('owner.booking-requests');

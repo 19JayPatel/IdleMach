@@ -29,6 +29,8 @@ class MachineWeeklyScheduleController extends Controller
 
         $selectedMachine = null;
         $scheduleByDay = $this->emptySchedule();
+        $exceptions = collect();
+        $reservedPeriods = collect();
 
         $requestedMachineId = $request->query('machine');
         $hasMachineParam = $request->query->has('machine');
@@ -52,6 +54,17 @@ class MachineWeeklyScheduleController extends Controller
 
         if ($selectedMachine instanceof Machine) {
             $this->authorizeMachine($user, $selectedMachine);
+
+            $exceptions = $selectedMachine->availabilityExceptions()
+                ->orderByDesc('exception_date')
+                ->orderBy('id')
+                ->get();
+
+            $reservedPeriods = $selectedMachine->reservedPeriods()
+                ->orderByDesc('reserved_date')
+                ->orderBy('start_time')
+                ->orderBy('id')
+                ->get();
 
             $existing = $selectedMachine->weeklySchedules()
                 ->orderBy('day_of_week')
@@ -91,6 +104,8 @@ class MachineWeeklyScheduleController extends Controller
             'selectedMachine' => $selectedMachine,
             'scheduleByDay' => $scheduleByDay,
             'dayNames' => MachineWeeklySchedule::DAY_NAMES,
+            'exceptions' => $exceptions,
+            'reservedPeriods' => $reservedPeriods,
         ]);
     }
 

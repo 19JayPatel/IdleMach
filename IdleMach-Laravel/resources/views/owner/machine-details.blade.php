@@ -45,6 +45,13 @@
             </div>
           @enderror
 
+          @error('operational_status', 'operationalStatus')
+            <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-operational-status-validation-alert">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <div>{{ $message }}</div>
+            </div>
+          @enderror
+
           @php
             $approvalClass = match ($machine->approval_status) {
                 'approved' => 'status-approved',
@@ -79,6 +86,46 @@
                 <span class="status-badge {{ $operationClass }}">
                   {{ ucfirst($machine->operational_status) }}
                 </span>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                @if ($machine->approval_status === \App\Models\Machine::APPROVAL_APPROVED && $machine->operational_status !== \App\Models\Machine::OPERATION_ACTIVE)
+                  <form
+                    class="owner-operational-status-form"
+                    method="POST"
+                    action="{{ route('owner.machines.operational-status.update', $machine) }}"
+                    data-confirm="Activate this machine for marketplace bookings?"
+                  >
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="operational_status" value="{{ \App\Models\Machine::OPERATION_ACTIVE }}">
+                    <button class="btn-im btn-im-primary btn-im-sm" type="submit">
+                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                      Activate machine
+                    </button>
+                  </form>
+                @elseif ($machine->operational_status === \App\Models\Machine::OPERATION_ACTIVE)
+                  <form
+                    class="owner-operational-status-form"
+                    method="POST"
+                    action="{{ route('owner.machines.operational-status.update', $machine) }}"
+                    data-confirm="Deactivate this machine? Existing bookings remain intact."
+                  >
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="operational_status" value="{{ \App\Models\Machine::OPERATION_INACTIVE }}">
+                    <button class="btn-im btn-im-outline btn-im-sm" type="submit">
+                      <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
+                      Deactivate machine
+                    </button>
+                  </form>
+                @endif
+                @if ($machine->approval_status !== \App\Models\Machine::APPROVAL_APPROVED)
+                  <p class="form-text mb-0">
+                    This machine cannot be activated because admin approval has not been granted.
+                    Changing operational status never changes approval status.
+                  </p>
+                @endif
               </div>
 
               <dl class="row mb-0">
@@ -601,7 +648,7 @@
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         document
-          .querySelectorAll(".owner-delete-machine-detail-form, .owner-delete-machine-image-form, .owner-delete-spec-form")
+          .querySelectorAll(".owner-delete-machine-detail-form, .owner-delete-machine-image-form, .owner-delete-spec-form, .owner-operational-status-form")
           .forEach(function (form) {
             form.addEventListener("submit", function (event) {
               var message = form.getAttribute("data-confirm") || "Delete this record?";

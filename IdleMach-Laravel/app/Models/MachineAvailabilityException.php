@@ -20,6 +20,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class MachineAvailabilityException extends Model
 {
+    public const TYPE_CLOSED = 'closed';
+    public const TYPE_REPLACE_HOURS = 'replace_hours';
+    public const TYPE_ADDITIONAL_HOURS = 'additional_hours';
+    public const TYPE_UNAVAILABLE_PERIOD = 'unavailable_period';
+
+    /**
+     * @var list<string>
+     */
+    public const TYPES = [
+        self::TYPE_CLOSED,
+        self::TYPE_REPLACE_HOURS,
+        self::TYPE_ADDITIONAL_HOURS,
+        self::TYPE_UNAVAILABLE_PERIOD,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *

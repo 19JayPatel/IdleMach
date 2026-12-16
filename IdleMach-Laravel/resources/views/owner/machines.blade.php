@@ -48,6 +48,13 @@
             </div>
           @enderror
 
+          @error('operational_status', 'operationalStatus')
+            <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-operational-status-validation-alert">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <div>{{ $message }}</div>
+            </div>
+          @enderror
+
           @if ($openAddMachineModal)
             <div class="im-alert im-alert-danger mb-3" role="alert" id="owner-add-machine-validation-alert">
               <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
@@ -274,6 +281,37 @@
                                 <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
                                 Availability
                               </a>
+                              @if ($machine->approval_status === \App\Models\Machine::APPROVAL_APPROVED && $machine->operational_status !== \App\Models\Machine::OPERATION_ACTIVE)
+                                <form
+                                  class="d-inline owner-operational-status-form"
+                                  method="POST"
+                                  action="{{ route('owner.machines.operational-status.update', $machine) }}"
+                                  data-confirm="Activate {{ $machine->name }} for marketplace bookings?"
+                                >
+                                  @csrf
+                                  @method('PATCH')
+                                  <input type="hidden" name="operational_status" value="{{ \App\Models\Machine::OPERATION_ACTIVE }}">
+                                  <button class="btn-im btn-im-outline btn-im-sm" type="submit">
+                                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    Activate
+                                  </button>
+                                </form>
+                              @elseif ($machine->operational_status === \App\Models\Machine::OPERATION_ACTIVE)
+                                <form
+                                  class="d-inline owner-operational-status-form"
+                                  method="POST"
+                                  action="{{ route('owner.machines.operational-status.update', $machine) }}"
+                                  data-confirm="Deactivate {{ $machine->name }}? Existing bookings remain intact."
+                                >
+                                  @csrf
+                                  @method('PATCH')
+                                  <input type="hidden" name="operational_status" value="{{ \App\Models\Machine::OPERATION_INACTIVE }}">
+                                  <button class="btn-im btn-im-outline btn-im-sm" type="submit">
+                                    <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
+                                    Deactivate
+                                  </button>
+                                </form>
+                              @endif
                               <form
                                 class="d-inline owner-delete-machine-form"
                                 method="POST"
@@ -298,9 +336,10 @@
             </div>
             <div class="dashboard-card-footer dashboard-card-footer-stack">
               <span
-                >Approval and operational status are separate. Only approved
-                machines appear in the marketplace, and only approved active
-                machines can receive bookings. Owners cannot change either status.</span
+                >Approval and operational status are separate. Owners can activate only
+                approved machines and may deactivate their machines at any time. Admin
+                approval is never changed by an owner. Existing bookings remain intact
+                when a machine is deactivated.</span
               >
             </div>
           </section>
@@ -338,9 +377,9 @@
           });
         }
 
-        document.querySelectorAll(".owner-delete-machine-form").forEach(function (form) {
+        document.querySelectorAll(".owner-delete-machine-form, .owner-operational-status-form").forEach(function (form) {
           form.addEventListener("submit", function (event) {
-            var message = form.getAttribute("data-confirm") || "Delete this machine?";
+            var message = form.getAttribute("data-confirm") || "Confirm this change?";
             if (!window.confirm(message)) {
               event.preventDefault();
             }

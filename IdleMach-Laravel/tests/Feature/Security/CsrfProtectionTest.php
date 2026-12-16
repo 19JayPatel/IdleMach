@@ -4,7 +4,9 @@ namespace Tests\Feature\Security;
 
 use App\Models\Company;
 use App\Models\Machine;
+use App\Models\MachineAvailabilityException;
 use App\Models\MachineImage;
+use App\Models\MachineReservedPeriod;
 use App\Models\MachineSpecification;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -313,6 +315,149 @@ class CsrfProtectionTest extends TestCase
         ]);
     }
 
+    public function test_availability_exception_creation_rejects_missing_and_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $payload = $this->availabilityExceptionPayload();
+
+        $this->post(route('owner.machines.availability-exceptions.store', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $payload['_token'] = 'invalid-token';
+
+        $this->post(route('owner.machines.availability-exceptions.store', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->assertDatabaseMissing('machine_availability_exceptions', ['machine_id' => $machine->id]);
+    }
+
+    public function test_availability_exception_update_and_delete_reject_missing_and_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $exception = $this->createAvailabilityException($machine);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $updatePayload = $this->availabilityExceptionPayload([
+            'reason' => 'Tampered without CSRF',
+        ]);
+
+        $this->patch(route('owner.machines.availability-exceptions.update', [$machine, $exception]), $updatePayload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $updatePayload['_token'] = 'invalid-token';
+
+        $this->patch(route('owner.machines.availability-exceptions.update', [$machine, $exception]), $updatePayload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->delete(route('owner.machines.availability-exceptions.destroy', [$machine, $exception]), [], [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->delete(route('owner.machines.availability-exceptions.destroy', [$machine, $exception]), [
+            '_token' => 'invalid-token',
+        ], [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->assertDatabaseHas('machine_availability_exceptions', [
+            'id' => $exception->id,
+            'reason' => 'Holiday',
+        ]);
+    }
+
+    public function test_reserved_period_creation_rejects_missing_and_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $payload = $this->reservedPeriodPayload();
+
+        $this->post(route('owner.machines.reserved-periods.store', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $payload['_token'] = 'invalid-token';
+
+        $this->post(route('owner.machines.reserved-periods.store', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->assertDatabaseMissing('machine_reserved_periods', ['machine_id' => $machine->id]);
+    }
+
+    public function test_reserved_period_update_and_delete_reject_missing_and_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $period = $this->createReservedPeriod($machine);
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $updatePayload = $this->reservedPeriodPayload([
+            'reason' => 'Tampered without CSRF',
+        ]);
+
+        $this->patch(route('owner.machines.reserved-periods.update', [$machine, $period]), $updatePayload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $updatePayload['_token'] = 'invalid-token';
+
+        $this->patch(route('owner.machines.reserved-periods.update', [$machine, $period]), $updatePayload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->delete(route('owner.machines.reserved-periods.destroy', [$machine, $period]), [], [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->delete(route('owner.machines.reserved-periods.destroy', [$machine, $period]), [
+            '_token' => 'invalid-token',
+        ], [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->assertDatabaseHas('machine_reserved_periods', [
+            'id' => $period->id,
+            'reason' => 'Maintenance',
+        ]);
+    }
+
+    public function test_operational_status_update_rejects_missing_and_invalid_csrf_token(): void
+    {
+        [$owner, $machine] = $this->ownerWithMachine();
+        $machine->forceFill(['approval_status' => Machine::APPROVAL_APPROVED])->save();
+
+        $this->actingAs($owner);
+        $this->startSession();
+
+        $payload = ['operational_status' => Machine::OPERATION_ACTIVE];
+
+        $this->patch(route('owner.machines.operational-status.update', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $payload['_token'] = 'invalid-token';
+
+        $this->patch(route('owner.machines.operational-status.update', $machine), $payload, [
+            'Accept' => 'text/html',
+        ])->assertStatus(419);
+
+        $this->assertSame(Machine::OPERATION_INACTIVE, $machine->fresh()->operational_status);
+    }
+
     /**
      * @return array{0: User, 1: Machine, 2: MachineImage|null}
      */
@@ -420,6 +565,61 @@ class CsrfProtectionTest extends TestCase
             ]);
             $schedule->save();
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function availabilityExceptionPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'exception_date' => now()->addDays(3)->toDateString(),
+            'exception_type' => 'closed',
+            'reason' => 'Holiday',
+        ], $overrides);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function reservedPeriodPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'reserved_date' => now()->addDays(4)->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '11:00',
+            'reason' => 'Maintenance',
+        ], $overrides);
+    }
+
+    private function createAvailabilityException(Machine $machine): MachineAvailabilityException
+    {
+        $exception = $machine->availabilityExceptions()->make();
+        $exception->forceFill([
+            'exception_date' => now()->addDays(2)->toDateString(),
+            'exception_type' => 'closed',
+            'reason' => 'Holiday',
+        ]);
+        $exception->save();
+
+        return $exception;
+    }
+
+    private function createReservedPeriod(Machine $machine): MachineReservedPeriod
+    {
+        $period = $machine->reservedPeriods()->make();
+        $period->forceFill([
+            'reserved_date' => now()->addDays(2)->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '11:00:00',
+            'reason' => 'Maintenance',
+            'status' => MachineReservedPeriod::STATUS_ACTIVE,
+        ]);
+        $period->save();
+
+        return $period;
     }
 }
 

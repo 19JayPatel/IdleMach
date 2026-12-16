@@ -231,7 +231,8 @@ class MachineImageController extends Controller
     }
 
     /**
-     * Public can view only approved-machine images; owners can view their own.
+     * Public can view only approved-machine images; owners and active admins can
+     * inspect non-public images through the same authorized route.
      */
     private function canViewImage(mixed $user, Machine $machine): bool
     {
@@ -241,7 +242,7 @@ class MachineImageController extends Controller
             return true;
         }
 
-        return $user instanceof User && $user->can('manageRelatedRecords', $machine);
+        return $user instanceof User && $user->can('view', $machine);
     }
 
     /**

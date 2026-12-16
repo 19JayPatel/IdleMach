@@ -822,7 +822,7 @@ class MachineImageManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Machine images')
             ->assertSee('Primary image')
-            ->assertSee(route('machine-images.show', [$machine, $image]), false)
+            ->assertSee(route('machine-images.show', [$machine, $image], false), false)
             ->assertSee(route('owner.machines.images.destroy', [$machine, $image]), false)
             ->assertSee(route('owner.machines.images.primary', [$machine, $secondaryImage]), false);
 
@@ -860,7 +860,7 @@ class MachineImageManagementTest extends TestCase
         $this->actingAs($owner)
             ->get(route('owner.machines'))
             ->assertOk()
-            ->assertSee(route('machine-images.show', [$machineWithImage, $image]), false)
+            ->assertSee(route('machine-images.show', [$machineWithImage, $image], false), false)
             ->assertSee('assets/images/machine-turning.svg', false)
             ->assertSee($machineWithoutImage->name);
     }

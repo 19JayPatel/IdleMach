@@ -1,131 +1,81 @@
 @extends('layouts.admin')
-
-@section('title', 'Booking Management — IdleMach Admin')
-
+@section('title', 'Booking Management | IdleMach Admin')
 @section('content')
   <div class="dashboard-header">
     <div>
       <p class="eyebrow">Platform administration</p>
       <h1 class="dashboard-title">Booking Management</h1>
-      <p class="dashboard-subtitle">Monitor booking records, participants, schedules, amounts, and booking status.</p>
+      <p class="dashboard-subtitle">Monitor booking records, participants, schedules, amounts, and status.</p>
     </div>
   </div>
 
-  <section class="dashboard-card" aria-labelledby="bookings-heading" data-demo-table>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-card-head"><p class="stat-card-label">Total</p></div><p class="stat-card-value">{{ $summary['total'] }}</p></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-card-head"><p class="stat-card-label">Pending</p></div><p class="stat-card-value">{{ $summary['pending'] }}</p></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-card-head"><p class="stat-card-label">Confirmed</p></div><p class="stat-card-value">{{ $summary['confirmed'] }}</p></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-card-head"><p class="stat-card-label">Completed</p></div><p class="stat-card-value">{{ $summary['completed'] }}</p></div></div>
+  </div>
+
+  <section class="dashboard-card" aria-labelledby="bookings-heading">
     <div class="dashboard-card-header">
       <h2 class="dashboard-card-title" id="bookings-heading"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Booking records</h2>
-      <span class="text-muted small">Frontend interface only</span>
+      <span class="text-muted small">{{ $bookings->total() }} total</span>
     </div>
     <div class="dashboard-card-body">
-      <form class="row g-3 align-items-end mb-4" role="search" aria-label="Search and filter bookings" onsubmit="event.preventDefault();">
-        <div class="col-12 col-md-5">
+      <form class="row g-3 align-items-end mb-4" method="GET" action="{{ route('admin.bookings') }}">
+        <div class="col-12 col-md-6">
           <label class="form-label" for="booking-search">Search bookings</label>
-          <input class="form-control" id="booking-search" type="search" placeholder="Search by booking ID, machine, buyer, or owner">
+          <input class="form-control" id="booking-search" name="search" type="search" value="{{ $search }}" placeholder="Booking, machine, buyer, company">
         </div>
         <div class="col-6 col-md-3">
           <label class="form-label" for="booking-status-filter">Status</label>
-          <select class="form-select" id="booking-status-filter">
+          <select class="form-select" id="booking-status-filter" name="status">
             <option value="">All statuses</option>
-            <option>Pending</option>
-            <option>Accepted</option>
-            <option>Payment pending</option>
-            <option>Confirmed</option>
-            <option>In progress</option>
-            <option>Completed</option>
-            <option>Rejected</option>
-            <option>Cancelled</option>
+            @foreach($statuses as $s)
+              <option value="{{ $s }}" @selected($status===$s)>{{ ucfirst(str_replace('_',' ', $s)) }}</option>
+            @endforeach
           </select>
         </div>
-        <div class="col-6 col-md-2">
-          <label class="form-label" for="booking-date-filter">Date range</label>
-          <select class="form-select" id="booking-date-filter">
-            <option value="">Any time</option>
-            <option>Today</option>
-            <option>This week</option>
-            <option>This month</option>
-          </select>
-        </div>
-        <div class="col-12 col-md-2">
-          <div class="d-grid gap-2">
-            <button class="btn-im btn-im-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search</button>
-            <button class="btn-im btn-im-outline" type="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reset</button>
-          </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button class="btn-im btn-im-primary flex-fill" type="submit">Search</button>
+          <a class="btn-im btn-im-outline" href="{{ route('admin.bookings') }}">Reset</a>
         </div>
       </form>
 
-      <span class="table-scroll-hint" hidden><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i> Scroll the table sideways to see all columns.</span>
       <div class="table-responsive" tabindex="0" role="region" aria-label="Booking records table">
         <table class="im-table">
-          <caption class="visually-hidden">Booking records with machine, buyer, owner, dates, amount, status, and actions.</caption>
           <thead>
             <tr>
-              <th scope="col">Booking ID</th>
+              <th scope="col">Booking</th>
               <th scope="col">Machine</th>
               <th scope="col">Buyer</th>
-              <th scope="col">Owner</th>
-              <th scope="col">Booking dates</th>
+              <th scope="col">Owner / Company</th>
+              <th scope="col">Schedule</th>
               <th scope="col">Amount</th>
               <th scope="col">Status</th>
-              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><span class="table-cell-id">CS-10025</span></td>
-              <td>Haas CNC Turning Machine ST-20</td>
-              <td>Apex Auto Components</td>
-              <td>Patel Engineering</td>
-              <td>25 Sep 2026</td>
-              <td>&#8377;8,000</td>
-              <td><span class="status-badge status-completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Completed</span></td>
-              <td><div class="table-actions"><button class="btn-im btn-im-outline btn-im-sm" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td>
-            </tr>
-            <tr>
-              <td><span class="table-cell-id">CS-10026</span></td>
-              <td>ACE Micromatic VMC 850V</td>
-              <td>Metro Engineering Works</td>
-              <td>Apex Precision Works</td>
-              <td>27 Sep 2026</td>
-              <td>&#8377;19,200</td>
-              <td><span class="status-badge status-in-progress"><i class="fa-solid fa-spinner" aria-hidden="true"></i> In progress</span></td>
-              <td><div class="table-actions"><button class="btn-im btn-im-outline btn-im-sm" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td>
-            </tr>
-            <tr>
-              <td><span class="table-cell-id">CS-10027</span></td>
-              <td>Haas VF-2 CNC Vertical Milling</td>
-              <td>Siddhivinayak Fabricators</td>
-              <td>Patel Engineering</td>
-              <td>28 Sep 2026</td>
-              <td>&#8377;5,400</td>
-              <td><span class="status-badge status-confirmed"><i class="fa-solid fa-check" aria-hidden="true"></i> Confirmed</span></td>
-              <td><div class="table-actions"><button class="btn-im btn-im-outline btn-im-sm" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td>
-            </tr>
-            <tr>
-              <td><span class="table-cell-id">CS-10028</span></td>
-              <td>Lokesh Heavy Duty Industrial Lathe</td>
-              <td>Kavita Hydraulics</td>
-              <td>Shree Shakti Engineering</td>
-              <td>29 Sep 2026</td>
-              <td>&#8377;5,200</td>
-              <td><span class="status-badge status-payment-pending"><i class="fa-regular fa-clock" aria-hidden="true"></i> Payment pending</span></td>
-              <td><div class="table-actions"><button class="btn-im btn-im-outline btn-im-sm" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td>
-            </tr>
-            <tr>
-              <td><span class="table-cell-id">CS-10030</span></td>
-              <td>Haas CNC Turning Machine ST-20</td>
-              <td>Delta Gears &amp; Shafts</td>
-              <td>Patel Engineering</td>
-              <td>01 Oct 2026</td>
-              <td>&#8377;3,200</td>
-              <td><span class="status-badge status-pending"><i class="fa-regular fa-clock" aria-hidden="true"></i> Pending</span></td>
-              <td><div class="table-actions"><button class="btn-im btn-im-outline btn-im-sm" type="button"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td>
-            </tr>
+            @forelse ($bookings as $booking)
+              <tr>
+                <td><span class="table-cell-id">{{ $booking->booking_number }}</span></td>
+                <td>{{ $booking->machine?->name ?? '—' }}<div class="table-cell-subtext">{{ $booking->machine?->machine_code }}</div></td>
+                <td>{{ $booking->buyer?->name ?? '—' }}<div class="table-cell-subtext">{{ $booking->buyer?->email }}</div></td>
+                <td>{{ $booking->machine?->company?->user?->name ?? '—' }}<div class="table-cell-subtext">{{ $booking->machine?->company?->company_name }}</div></td>
+                <td>{{ $booking->required_date?->format('d M Y') ?? '—' }}<div class="table-cell-subtext">{{ $booking->start_time }} - {{ $booking->end_time }}</div></td>
+                <td>&#8377;{{ number_format((float)$booking->total_amount, 2) }}</td>
+                <td><span class="status-badge {{ in_array($booking->status,['completed','confirmed']) ? 'status-active' : ($booking->status==='cancelled' ? 'status-blocked' : 'status-pending') }}">{{ ucfirst(str_replace('_',' ', (string)$booking->status)) }}</span></td>
+              </tr>
+            @empty
+              <tr><td colspan="7" class="text-center py-4 text-muted">No bookings found.</td></tr>
+            @endforelse
           </tbody>
         </table>
       </div>
     </div>
-    <div class="dashboard-card-footer">
-      <span>Showing 5 sample booking records. Search and filters are frontend interface controls only.</span>
+    <div class="dashboard-card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>Showing {{ $bookings->firstItem() ?? 0 }}–{{ $bookings->lastItem() ?? 0 }} of {{ $bookings->total() }} bookings.</span>
+      {{ $bookings->links() }}
     </div>
   </section>
 @endsection

@@ -499,10 +499,12 @@ class MachineImage extends Model
         }
 
         try {
+            // Relative URL avoids APP_URL host mismatches (localhost vs 127.0.0.1)
+            // that would drop the session cookie and break authorized image delivery.
             return route('machine-images.show', [
                 'machine' => $machineId,
                 'image' => $this->getKey(),
-            ]);
+            ], false);
         } catch (Throwable) {
             return null;
         }

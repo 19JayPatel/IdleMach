@@ -161,6 +161,22 @@
                 <dt class="col-sm-4">Hourly rate</dt>
                 <dd class="col-sm-8">&#8377;{{ $machine->hourly_rate }}/hr</dd>
 
+                <dt class="col-sm-4">Approval decision</dt>
+                <dd class="col-sm-8">
+                  @if($machine->approval_status === \App\Models\Machine::APPROVAL_APPROVED)
+                    Approved {{ $machine->approved_at?->format('d M Y, H:i') ?? '—' }}
+                  @elseif($machine->approval_status === \App\Models\Machine::APPROVAL_REJECTED)
+                    Rejected {{ $machine->rejected_at?->format('d M Y, H:i') ?? '—' }}
+                  @else
+                    Pending admin review
+                  @endif
+                </dd>
+
+                @if($machine->approval_status === \App\Models\Machine::APPROVAL_REJECTED && $machine->rejection_reason)
+                  <dt class="col-sm-4">Rejection reason</dt>
+                  <dd class="col-sm-8">{{ $machine->rejection_reason }}</dd>
+                @endif
+
                 <dt class="col-sm-4">Last updated</dt>
                 <dd class="col-sm-8 mb-0">{{ $machine->updated_at?->format('d M Y, H:i') }}</dd>
               </dl>

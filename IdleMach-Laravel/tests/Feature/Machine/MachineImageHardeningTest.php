@@ -304,6 +304,19 @@ class MachineImageHardeningTest extends TestCase
         $this->assertStringNotContainsString("Exif\0\0", $stored);
     }
 
+    public function test_image_url_is_relative_to_avoid_app_url_host_mismatch(): void
+    {
+        [$owner, $company] = $this->ownerWithCompany();
+        $machine = $this->machineFor($company);
+        $image = $this->attachStoredImage($machine, 'relative.jpg', $this->gdImageBytes('jpg', 80, 60), true);
+
+        $url = $image->url();
+
+        $this->assertSame('/machine-images/'.$machine->id.'/'.$image->id, $url);
+        $this->assertStringStartsWith('/', (string) $url);
+        $this->assertStringNotContainsString('://', (string) $url);
+    }
+
     public function test_private_images_are_served_only_to_authorized_requesters(): void
     {
         [$owner, $company] = $this->ownerWithCompany();
@@ -324,7 +337,14 @@ class MachineImageHardeningTest extends TestCase
         $this->actingAs($otherOwner)->get($url)->assertNotFound();
 
         $this->actingAs($this->createUserWithRole(User::ROLE_BUYER))->get($url)->assertNotFound();
-        $this->actingAs($this->createUserWithRole(User::ROLE_ADMIN))->get($url)->assertNotFound();
+
+        // Admin can inspect pending/rejected machine images securely (Phase 3).
+        $this->actingAs($this->createUserWithRole(User::ROLE_ADMIN))
+            ->get($url)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         $this->actingAs($owner)
             ->get($url)

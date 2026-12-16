@@ -1,5 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\BusinessRuleController as AdminBusinessRuleController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\MachineApprovalController as AdminMachineApprovalController;
+use App\Http\Controllers\Admin\MachineController as AdminMachineController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -250,41 +259,32 @@ Route::middleware(['auth', 'role:'.User::ROLE_ADMIN])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
 
-        Route::get('/users', function () {
-            return view('admin.users');
-        })->name('users');
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users');
+        Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])
+            ->whereNumber('user')
+            ->name('users.status.update');
 
-        Route::get('/machines', function () {
-            return view('admin.machines');
-        })->name('machines');
+        Route::get('/machines', [AdminMachineController::class, 'index'])->name('machines');
 
-        Route::get('/machine-approvals', function () {
-            return view('admin.machine-approvals');
-        })->name('machine-approvals');
+        Route::get('/machine-approvals', [AdminMachineApprovalController::class, 'index'])->name('machine-approvals');
+        Route::patch('/machines/{machine}/approve', [AdminMachineApprovalController::class, 'approve'])
+            ->whereNumber('machine')
+            ->name('machines.approve');
+        Route::patch('/machines/{machine}/reject', [AdminMachineApprovalController::class, 'reject'])
+            ->whereNumber('machine')
+            ->name('machines.reject');
 
-        Route::get('/bookings', function () {
-            return view('admin.bookings');
-        })->name('bookings');
+        Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings');
+        Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments');
+        Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews');
+        Route::get('/reports', AdminReportController::class)->name('reports');
 
-        Route::get('/payments', function () {
-            return view('admin.payments');
-        })->name('payments');
-
-        Route::get('/reviews', function () {
-            return view('admin.reviews');
-        })->name('reviews');
-
-        Route::get('/reports', function () {
-            return view('admin.reports');
-        })->name('reports');
-
-        Route::get('/business-rules', function () {
-            return view('admin.business-rules');
-        })->name('business-rules');
+        Route::get('/business-rules', [AdminBusinessRuleController::class, 'index'])->name('business-rules');
+        Route::patch('/business-rules/{rule}', [AdminBusinessRuleController::class, 'update'])
+            ->whereNumber('rule')
+            ->name('business-rules.update');
 
         Route::get('/profile', function () {
             return view('admin.profile');

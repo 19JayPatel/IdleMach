@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Booking;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +23,35 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer(['components.owner.sidebar', 'components.owner.header'], function ($view): void {
+            $user = Auth::user();
+            $company = $user?->company;
+            $pendingBookingRequests = 0;
+
+            if ($user && $company && $user->isOwner()) {
+                $pendingBookingRequests = Booking::query()
+                    ->where('status', 'pending')
+                    ->whereHas('machine', fn ($query) => $query->where('company_id', $company->id))
+                    ->count();
+            }
+
+            $ownerName = $user?->name ?: 'Owner';
+            $displayName = $company?->company_name ?: $ownerName;
+            $initials = Str::of($displayName)
+                ->replaceMatches('/[^A-Za-z0-9 ]+/', ' ')
+                ->trim()
+                ->explode(' ')
+                ->filter()
+                ->take(2)
+                ->map(fn ($part) => Str::upper(Str::substr($part, 0, 1)))
+                ->implode('');
+
+            $view->with([
+                'ownerCompany' => $company,
+                'ownerName' => $ownerName,
+                'ownerInitials' => $initials !== '' ? $initials : 'OW',
+                'ownerPendingBookingRequestsCount' => $pendingBookingRequests,
+            ]);
+        });
     }
 }

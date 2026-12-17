@@ -86,9 +86,9 @@
                 @if(request()->routeIs('owner.booking-requests')) aria-current="page" @endif>
                 <i class="fa-solid fa-inbox" aria-hidden="true"></i>
                 Booking Requests
-                <span
-                  class="dashboard-nav-badge"
-                  id="sidebar-owner-requests-badge">2</span>
+                @if (($ownerPendingBookingRequestsCount ?? 0) > 0)
+                  <span class="dashboard-nav-badge" id="sidebar-owner-requests-badge">{{ $ownerPendingBookingRequestsCount }}</span>
+                @endif
               </a>
             </li>
             <li class="dashboard-nav-item">
@@ -176,9 +176,9 @@
 
         <div class="dashboard-sidebar-footer">
           <div class="dashboard-user-card">
-            <span class="dashboard-user-avatar" aria-hidden="true">PE</span>
+            <span class="dashboard-user-avatar" aria-hidden="true">{{ $ownerInitials }}</span>
             <div class="dashboard-user-info">
-              <p class="dashboard-user-name">Patel Engineering</p>
+              <p class="dashboard-user-name">{{ $ownerCompany?->company_name ?? $ownerName }}</p>
               <p class="dashboard-user-role">Machine Owner</p>
             </div>
           </div>

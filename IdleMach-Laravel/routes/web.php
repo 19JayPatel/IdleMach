@@ -21,13 +21,13 @@ use App\Http\Controllers\MachineOperationalStatusController;
 use App\Http\Controllers\MachineReservedPeriodController;
 use App\Http\Controllers\MachineSpecificationController;
 use App\Http\Controllers\MachineWeeklyScheduleController;
+use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('public.home');
-})->name('home');
+Route::get('/', [MarketplaceController::class, 'home'])->name('home');
 
 Route::get('/about', function () {
     return view('public.about');
@@ -41,13 +41,9 @@ Route::get('/how-it-works', function () {
     return view('public.how-it-works');
 })->name('how-it-works');
 
-Route::get('/machines', function () {
-    return view('public.machines');
-})->name('machines');
-
-Route::get('/machine-details', function () {
-    return view('public.machine-details');
-})->name('machine-details');
+Route::get('/machines', [MarketplaceController::class, 'index'])->name('machines');
+Route::get('/machines/{machine}', [MarketplaceController::class, 'show'])->whereNumber('machine')->name('machines.show');
+Route::get('/machine-details', [MarketplaceController::class, 'legacy'])->name('machine-details');
 
 // Authorized delivery for owner-managed machine images. New uploads are private;
 // public access is limited to images belonging to approved machines.
@@ -73,9 +69,7 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
     ->prefix('owner')
     ->name('owner.')
     ->group(function () {
-        Route::get('/dashboard', function () {
-            return view('owner.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', OwnerDashboardController::class)->name('dashboard');
 
         Route::get('/company-profile', function () {
             return view('owner.company-profile');
@@ -214,9 +208,8 @@ Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
             return view('buyer.dashboard');
         })->name('dashboard');
 
-        Route::get('/explore-machines', function () {
-            return view('buyer.explore-machines');
-        })->name('explore-machines');
+        Route::get('/explore-machines', [MarketplaceController::class, 'index'])->name('explore-machines');
+        Route::get('/explore-machines/{machine}', [MarketplaceController::class, 'show'])->whereNumber('machine')->name('explore-machines.show');
 
         Route::get('/booking-requests', function () {
             return view('buyer.booking-requests');

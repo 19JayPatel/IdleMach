@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * User-editable: machine details, location, and hourly_rate.
@@ -154,5 +155,18 @@ class Machine extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function publicReviews(): HasManyThrough
+    {
+        return $this->hasManyThrough(Review::class, Booking::class)
+            ->whereExists(fn ($query) => $query->select('reviewed.id')
+                ->from('machines as reviewed')
+                ->join('companies', 'companies.id', '=', 'reviewed.company_id')
+                ->whereColumn('reviewed.id', 'bookings.machine_id')
+                ->whereColumn('reviews.reviewee_id', 'companies.user_id'))
+            ->where('bookings.status', 'completed')
+            ->whereColumn('reviews.reviewer_id', 'bookings.buyer_id')
+            ->whereBetween('reviews.rating', [1, 5]);
     }
 }

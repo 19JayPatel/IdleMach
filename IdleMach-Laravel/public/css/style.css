@@ -909,13 +909,13 @@ textarea.form-control {
     gap: var(--space-2);
     align-items: center;
     justify-content: center;
-    min-height: 180px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--color-muted);
     background-color: var(--color-surface-alt);
-    border-bottom: 1px solid var(--color-border);
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
 .machine-card-media i {
@@ -926,21 +926,34 @@ textarea.form-control {
 .machine-card-title {
     margin-bottom: var(--space-1);
     font-size: 1.125rem;
+    line-height: 1.35;
 }
 
 .machine-card-owner {
+    display: flex;
+    gap: 0.4rem;
+    align-items: flex-start;
     margin-bottom: 0;
     font-size: 0.875rem;
     color: var(--color-muted);
 }
 
+.machine-card-owner i {
+    margin-top: 0.2rem;
+    flex: 0 0 auto;
+}
+
 .machine-card-facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
     padding-top: var(--space-4);
-    margin: var(--space-4) 0;
+    margin: var(--space-4) 0 0;
     border-top: 1px solid var(--color-border);
+}
+
+.machine-card-facts > div {
+    min-width: 0;
 }
 
 .machine-card-facts dt {
@@ -956,8 +969,10 @@ textarea.form-control {
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
 }
 
 /* --------------------------------------------------------------------------
@@ -1873,6 +1888,7 @@ textarea.form-control {
 
 .machine-card-media-img {
     position: relative;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
     background-color: var(--color-surface-alt);
     border-bottom: 1px solid var(--color-border);
@@ -1882,11 +1898,20 @@ textarea.form-control {
 .machine-card-media-img img {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
+    height: 100%;
     object-fit: cover;
     transition: transform 420ms
         var(--im-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.machine-card-media-fallback {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
 }
 
 .sample-ribbon {
@@ -1903,10 +1928,6 @@ textarea.form-control {
     border-radius: 3px;
 }
 
-.machine-card .machine-card-facts {
-    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
-}
-
 .sample-caption {
     margin: var(--space-2) 0 0;
     font-size: 0.75rem;
@@ -1918,8 +1939,27 @@ textarea.form-control {
     color: var(--color-warning);
 }
 
+.machine-card .im-card-body {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+}
+
 .machine-card .im-card-footer {
     gap: var(--space-2);
+    align-items: center;
+    margin-top: auto;
+    padding: var(--space-3) var(--space-4);
+}
+
+.machine-card .status-badge {
+    white-space: nowrap;
+}
+
+.marketplace-pagination .pagination {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0;
 }
 
 .preview-footnote {

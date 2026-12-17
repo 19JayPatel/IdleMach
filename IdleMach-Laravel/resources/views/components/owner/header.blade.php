@@ -56,10 +56,9 @@
               data-bs-toggle="offcanvas"
               data-bs-target="#notifications-offcanvas"
               aria-controls="notifications-offcanvas"
-              aria-label="Open notifications (3 unread)"
+              aria-label="Open notifications"
             >
               <i class="fa-regular fa-bell" aria-hidden="true"></i>
-              <span class="topbar-badge-dot" aria-hidden="true"></span>
             </button>
 
             <div class="dropdown">
@@ -69,33 +68,25 @@
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
               >
-                <span class="topbar-avatar-small" aria-hidden="true">PE</span>
-                <span class="d-none d-md-inline">Patel Engineering</span>
+                <span class="topbar-avatar-small" aria-hidden="true">{{ $ownerInitials }}</span>
+                <span class="d-none d-md-inline">{{ $ownerCompany?->company_name ?? $ownerName }}</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li>
                   <span class="dropdown-header d-block">Owner account</span>
                 </li>
                 <li>
-                  <span class="dropdown-item-text small text-muted"
-                    >Patel Engineering · Machine Owner</span
-                  >
+                  <span class="dropdown-item-text small text-muted">{{ $ownerCompany?->company_name ?? $ownerName }} · Machine Owner</span>
                 </li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
-                  <a
-                    class="dropdown-item"
-                    href="{{ route('owner.company-profile') }}"
-                  >
+                  <a class="dropdown-item" href="{{ route('owner.company-profile') }}">
                     <i class="fa-solid fa-building me-2" aria-hidden="true"></i>
                     Company profile
                   </a>
                 </li>
                 <li>
-                  <a
-                    class="dropdown-item"
-                    href="{{ route('owner.add-machine') }}"
-                  >
+                  <a class="dropdown-item" href="{{ route('owner.add-machine') }}">
                     <i class="fa-solid fa-circle-plus me-2" aria-hidden="true"></i>
                     Add machine
                   </a>
@@ -108,15 +99,8 @@
                 </li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
-                  <button
-                    class="dropdown-item text-danger"
-                    type="button"
-                    data-action="owner-logout"
-                  >
-                    <i
-                      class="fa-solid fa-right-from-bracket me-2"
-                      aria-hidden="true"
-                    ></i>
+                  <button class="dropdown-item text-danger" type="button" data-action="owner-logout">
+                    <i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>
                     Sign out
                   </button>
                 </li>

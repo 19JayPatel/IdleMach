@@ -133,7 +133,11 @@
                 My machines
               </h2>
               <div class="dashboard-card-actions">
-                <span class="text-muted small">{{ $machines->count() }} listings</span>
+                @php
+                  $from = $machines->firstItem() ?? 0;
+                  $to = $machines->lastItem() ?? 0;
+                @endphp
+                <span class="text-muted small">Showing {{ $from }}–{{ $to }} of {{ $machines->total() }} listings</span>
                 <button
                   class="btn-im btn-im-primary btn-im-sm"
                   type="button"
@@ -341,6 +345,11 @@
                 approval is never changed by an owner. Existing bookings remain intact
                 when a machine is deactivated.</span
               >
+              @if ($machines->hasPages())
+                <nav class="marketplace-pagination" aria-label="Machine listing pagination">
+                  {{ $machines->onEachSide(1)->links('pagination::bootstrap-5') }}
+                </nav>
+              @endif
             </div>
           </section>
 

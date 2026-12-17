@@ -39,7 +39,12 @@
       </div>
     </div>
 
-    @include('owner.partials.modals')
+    @include('owner.partials.logout')
+
+    {{-- The DB-driven dashboard has no prototype modals; other owner pages keep them. --}}
+    @unless(request()->routeIs('owner.dashboard'))
+      @include('owner.partials.modals')
+    @endunless
 
     @stack('modals')
 

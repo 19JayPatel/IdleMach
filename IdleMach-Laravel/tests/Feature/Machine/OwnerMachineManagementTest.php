@@ -100,6 +100,48 @@ class OwnerMachineManagementTest extends TestCase
         $this->assertNotSame($otherMachine->company_id, $ownMachine->company_id);
     }
 
+    public function test_owner_machine_list_is_paginated_six_per_page_and_owner_scoped(): void
+    {
+        [$owner, $company] = $this->ownerWithCompany();
+
+        foreach (range(1, 8) as $number) {
+            $timestamp = now()->subMinutes(20 - $number);
+
+            Machine::factory()->for($company)->create([
+                'name' => sprintf('Owner Page Machine %02d', $number),
+                'machine_code' => sprintf('MCH-PAGE%02d', $number),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+        }
+
+        $otherOwner = $this->createUserWithRole(User::ROLE_OWNER);
+        $otherCompany = Company::factory()->for($otherOwner)->create();
+        Machine::factory()->for($otherCompany)->create([
+            'name' => 'Foreign Page Machine',
+            'machine_code' => 'MCH-FOREIGN',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('owner.machines'))
+            ->assertOk()
+            ->assertSee('Owner Page Machine 08')
+            ->assertSee('Owner Page Machine 03')
+            ->assertDontSee('Owner Page Machine 02')
+            ->assertDontSee('Owner Page Machine 01')
+            ->assertDontSee('Foreign Page Machine')
+            ->assertSee('Showing 1–6 of 8 listings')
+            ->assertSee('page=2', false);
+
+        $this->get(route('owner.machines', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Owner Page Machine 02')
+            ->assertSee('Owner Page Machine 01')
+            ->assertDontSee('Owner Page Machine 08')
+            ->assertDontSee('Foreign Page Machine')
+            ->assertSee('Showing 7–8 of 8 listings');
+    }
+
     public function test_owner_without_a_company_sees_an_empty_machine_list_and_cannot_create(): void
     {
         $owner = $this->createUserWithRole(User::ROLE_OWNER);

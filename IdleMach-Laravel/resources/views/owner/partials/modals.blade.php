@@ -1323,68 +1323,6 @@
       </div>
     </div>
 
-    <!-- Real logout endpoint used by the confirmation modal. -->
-    <form id="owner-logout-form" method="POST" action="{{ route('logout') }}" class="d-none">
-      @csrf
-    </form>
-
-    <!-- ================= Owner logout modal ================= -->
-    <div
-      class="modal fade"
-      role="dialog"
-      id="modal-owner-logout"
-      tabindex="-1"
-      aria-labelledby="modal-owner-logout-label"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2 class="modal-title h5" id="modal-owner-logout-label">
-              Sign out of the owner dashboard?
-            </h2>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close sign-out confirmation"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <p>
-              No authentication or session is active. Signing out returns to
-              the login interface.
-            </p>
-            <div class="dashboard-demo-banner mb-0" role="note">
-              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-              <div>
-                No credentials are stored. No server session is created or
-                destroyed.
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn-im btn-im-outline"
-              data-bs-dismiss="modal"
-            >
-              Stay on dashboard
-            </button>
-            <button
-              type="submit"
-              form="owner-logout-form"
-              class="btn-im btn-im-danger"
-              id="btn-confirm-owner-logout"
-            >
-              <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-              Sign out
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- ================= Notifications offcanvas ================= -->
     <div
       class="offcanvas offcanvas-end"

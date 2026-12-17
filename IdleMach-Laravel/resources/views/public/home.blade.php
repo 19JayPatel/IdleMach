@@ -98,14 +98,14 @@
           <div class="col-lg-7">
             <form
               class="capacity-search"
-              id="capacity-search-form"
+              method="get" action="{{ route('machines') }}"
               role="search"
               aria-label="Search manufacturing capacity"
             >
               <div class="row g-3">
                 <div class="col-12">
                   <label class="form-label" for="capacity-keyword"
-                    >Machine, process, or owner</label
+                    >Machine, process, or company</label
                   >
                   <div class="search-input">
                     <i
@@ -115,7 +115,7 @@
                     <input
                       class="form-control"
                       id="capacity-keyword"
-                      name="keyword"
+                      name="keyword" maxlength="120"
                       type="search"
                       placeholder="e.g. CNC turning, VMC, Rajkot"
                       autocomplete="off">
@@ -132,9 +132,9 @@
                     name="process"
                   >
                     <option value="">All processes</option>
-                    <option value="turning">CNC turning</option>
-                    <option value="milling">CNC milling</option>
-                    <option value="fabrication">Fabrication</option>
+                    @foreach ($types as $type)
+                      <option>{{ $type }}</option>
+                    @endforeach
                   </select>
                 </div>
 
@@ -148,9 +148,9 @@
                     name="location"
                   >
                     <option value="">All locations</option>
-                    <option value="rajkot">Rajkot</option>
-                    <option value="coimbatore">Coimbatore</option>
-                    <option value="pune">Pune</option>
+                    @foreach ($cities as $city)
+                      <option>{{ $city }}</option>
+                    @endforeach
                   </select>
                 </div>
               </div>
@@ -167,44 +167,13 @@
                   Clear
                 </button>
                 <p class="search-note mb-0" id="search-note">
-                  Filters the listings on this page.
+                  Search all marketplace listings.
                 </p>
               </div>
-
-              <div
-                class="search-suggestions"
-                role="group"
-                aria-label="Example searches"
-              >
-                <span class="meta-label mb-0">Try</span>
-                <button
-                  class="search-chip"
-                  type="button"
-                  data-search-suggestion="CNC turning"
-                >
-                  CNC turning
-                </button>
-                <button
-                  class="search-chip"
-                  type="button"
-                  data-search-suggestion="VMC"
-                >
-                  VMC
-                </button>
-                <button
-                  class="search-chip"
-                  type="button"
-                  data-search-suggestion="Rajkot"
-                >
-                  Rajkot
-                </button>
-                <button
-                  class="search-chip"
-                  type="button"
-                  data-search-suggestion="Fabrication"
-                >
-                  Fabrication
-                </button>
+              <div class="search-suggestions">
+                @foreach ($types->take(4) as $type)
+                  <a class="search-chip" href="{{ route('machines', ['process' => $type]) }}">{{ $type }}</a>
+                @endforeach
               </div>
             </form>
           </div>
@@ -575,246 +544,20 @@
         <div class="section-header">
           <p class="eyebrow">Marketplace preview</p>
           <h2 class="section-title" id="preview-title" tabindex="-1">
-            What a capacity listing will look like.
+            Latest machines
           </h2>
         </div>
       </div>
 
       <div class="preview-toolbar">
-        <div
-          class="filter-chips"
-          role="group"
-          aria-label="Filter listings by process"
-        >
-          <button
-            class="filter-chip is-active"
-            type="button"
-            data-process-filter=""
-            aria-pressed="true"
-          >
-            All listings
-          </button>
-          <button
-            class="filter-chip"
-            type="button"
-            data-process-filter="turning"
-            aria-pressed="false"
-          >
-            CNC turning
-          </button>
-          <button
-            class="filter-chip"
-            type="button"
-            data-process-filter="milling"
-            aria-pressed="false"
-          >
-            CNC milling
-          </button>
-          <button
-            class="filter-chip"
-            type="button"
-            data-process-filter="fabrication"
-            aria-pressed="false"
-          >
-            Fabrication
-          </button>
-        </div>
-        <p
-          class="results-summary"
-          id="results-summary"
-          role="status"
-          aria-live="polite"
-        >
-          Showing all 3 listings.
-        </p>
-      </div>
-
-      <div class="row g-4" id="sample-listings">
-        <div
-          class="col-md-6 col-lg-4"
-          data-listing
-          data-process="turning"
-          data-location="rajkot"
-          data-search="haas cnc turning machine st-20 lathe patel engineering rajkot cnc turning turning"
-        >
-          <article class="im-card machine-card h-100">
-            <div class="machine-card-media-img">
-              <img
-                src="{{ asset('assets/images/machine_7.jpg') }}"
-                width="640"
-                height="400"
-                alt="Representative photograph of a modern CNC turning machine."
-                loading="lazy"
-                decoding="async">
-            </div>
-            <div class="im-card-body">
-              <h3 class="machine-card-title">Haas CNC Turning Machine ST-20</h3>
-              <p class="machine-card-owner">Patel Engineering · Rajkot</p>
-
-              <dl class="machine-card-facts">
-                <div>
-                  <dt>Process</dt>
-                  <dd>CNC turning</dd>
-                </div>
-                <div>
-                  <dt>Rate</dt>
-                  <dd>₹800 / hour</dd>
-                </div>
-                <div>
-                  <dt>Capacity</dt>
-                  <dd>8 hours/day</dd>
-                </div>
-              </dl>
-
-            </div>
-            <div class="im-card-footer">
-              <span class="status-badge status-available">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                Available
-              </span>
-              <a
-                class="btn-im btn-im-outline btn-im-sm"
-                href="{{ url('/machine-details') }}?id=1"
-              >
-                View details<span class="visually-hidden">
-                  for Haas CNC Turning Machine ST-20</span
-                >
-              </a>
-            </div>
-          </article>
-        </div>
-
-        <div
-          class="col-md-6 col-lg-4"
-          data-listing
-          data-process="milling"
-          data-location="coimbatore"
-          data-search="vertical machining centre vmc cnc milling machine sample precision works coimbatore cnc milling milling"
-        >
-          <article class="im-card machine-card h-100">
-            <div class="machine-card-media-img">
-              <img
-                src="{{ asset('assets/images/machine_8.jpg') }}"
-                width="640"
-                height="400"
-                alt="Representative photograph of a vertical machining centre."
-                loading="lazy"
-                decoding="async">
-            </div>
-            <div class="im-card-body">
-              <h3 class="machine-card-title">Vertical Machining Centre</h3>
-              <p class="machine-card-owner">
-                Sample Precision Works · Coimbatore
-              </p>
-
-              <dl class="machine-card-facts">
-                <div>
-                  <dt>Process</dt>
-                  <dd>CNC milling</dd>
-                </div>
-                <div>
-                  <dt>Rate</dt>
-                  <dd>₹1,150 / hour</dd>
-                </div>
-                <div>
-                  <dt>Capacity</dt>
-                  <dd>6 hours/day</dd>
-                </div>
-              </dl>
-
-            </div>
-            <div class="im-card-footer">
-              <span class="status-badge status-available">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                Available
-              </span>
-              <a
-                class="btn-im btn-im-outline btn-im-sm"
-                href="{{ url('/machine-details') }}?id=2"
-              >
-                View details<span class="visually-hidden">
-                  for Vertical Machining Centre</span
-                >
-              </a>
-            </div>
-          </article>
-        </div>
-
-        <div
-          class="col-md-6 col-lg-4"
-          data-listing
-          data-process="fabrication"
-          data-location="pune"
-          data-search="hydraulic press brake sample fabrication co pune sheet metal fabrication fabrication"
-        >
-          <article class="im-card machine-card h-100">
-            <div class="machine-card-media-img">
-              <img
-                src="{{ asset('assets/images/machine_2.jpg') }}"
-                width="640"
-                height="400"
-                alt="Representative photograph of an industrial hydraulic press brake."
-                loading="lazy"
-                decoding="async">
-            </div>
-            <div class="im-card-body">
-              <h3 class="machine-card-title">Hydraulic Press Brake</h3>
-              <p class="machine-card-owner">
-                Sample Fabrication Co. · Pune
-              </p>
-
-              <dl class="machine-card-facts">
-                <div>
-                  <dt>Process</dt>
-                  <dd>Fabrication</dd>
-                </div>
-                <div>
-                  <dt>Rate</dt>
-                  <dd>₹950 / hour</dd>
-                </div>
-                <div>
-                  <dt>Capacity</dt>
-                  <dd>3 hours/day</dd>
-                </div>
-              </dl>
-
-            </div>
-            <div class="im-card-footer">
-              <span class="status-badge status-warning">
-                <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                Limited availability
-              </span>
-              <a
-                class="btn-im btn-im-outline btn-im-sm"
-                href="{{ url('/machine-details') }}?id=3"
-              >
-                View details<span class="visually-hidden">
-                  for Hydraulic Press Brake</span
-                >
-              </a>
-            </div>
-          </article>
+        <div class="filter-chips">
+          <a class="filter-chip is-active" href="{{ route('machines') }}">All listings</a>
+          @foreach ($types->take(3) as $type)
+            <a class="filter-chip" href="{{ route('machines', ['process' => $type]) }}">{{ $type }}</a>
+          @endforeach
         </div>
       </div>
-
-      <div class="empty-state" id="listing-empty" hidden>
-        <div class="empty-state-icon">
-          <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
-        </div>
-        <h3>No listings match this search</h3>
-        <p>
-          Try a different process, location, or keyword. This search only
-          covers the three listings on this page.
-        </p>
-        <button
-          class="btn-im btn-im-outline btn-im-sm mt-3"
-          type="button"
-          id="empty-clear-filters"
-        >
-          Clear filters
-        </button>
-      </div>
-
+      @include('marketplace.cards')
     </div>
   </section>
 

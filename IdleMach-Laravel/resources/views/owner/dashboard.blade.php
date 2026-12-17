@@ -1,19 +1,40 @@
 @extends('layouts.owner')
 
-@section('title', 'Owner Dashboard — IdleMach')
+@section('title', 'Owner Dashboard - IdleMach')
 
-@section('meta_description', 'IdleMach machine owner dashboard overview with key booking, machine, work, and earnings figures, short recent activity, and quick links. Frontend prototype only.')
+@section('meta_description', 'IdleMach machine owner dashboard overview with real machine, booking, work, earnings, and review information for the signed-in owner.')
 
 @section('page_title', 'Dashboard')
 
 @section('content')
-          <div class="dashboard-header">
+          @php
+            $capacityLabel = $scheduleAvailable
+                ? ((int) floor($weeklyScheduleMinutes / 60)).' hrs '.($weeklyScheduleMinutes % 60).' mins/week'
+                : 'Not available';
+            $capacityMeta = $scheduleAvailable
+                ? 'From active weekly schedules of approved, active machines.'
+                : 'Capacity calculation is not available yet.';
+            $earningsLabel = $hasSuccessfulPayments
+                ? '₹'.number_format((float) $totalEarnings, 2)
+                : '₹0.00';
+            $earningsMeta = $hasSuccessfulPayments
+                ? 'Successful payment records only.'
+                : 'No successful payment records yet.';
+            $reviewLabel = $reviewCount > 0
+                ? number_format((float) $averageRating, 1).' / 5'
+                : 'No reviews yet';
+            $reviewMeta = $reviewCount > 0
+                ? $reviewCount.' completed-booking '.\Illuminate\Support\Str::plural('review', $reviewCount)
+                : 'Only completed booking reviews count.';
+            $pendingMeta = $pendingMachines === 1 ? 'Includes 1 pending listing.' : 'Includes '.$pendingMachines.' pending listings.';
+          @endphp
+
+          <div class="dashboard-header" data-dynamic-owner-dashboard="true">
             <div>
               <p class="eyebrow">Machine owner workspace</p>
               <h1 class="dashboard-title">Owner Dashboard</h1>
               <p class="dashboard-subtitle">
-                Key performance figures for your machines and bookings, with
-                quick access to every management screen.
+                Live overview for {{ $company?->company_name ?? (auth()->user()?->name ?? 'your account') }}, with quick access to your management screens.
               </p>
             </div>
             <div class="dashboard-header-actions">
@@ -28,7 +49,6 @@
             </div>
           </div>
 
-          <!-- Important overview figures only -->
           <section class="dashboard-overview" aria-labelledby="overview-heading">
             <div class="dashboard-overview-head">
               <h2 class="dashboard-overview-title" id="overview-heading">
@@ -43,8 +63,8 @@
                     <i class="fa-solid fa-gears" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-total-machines">5</p>
-                <p class="stat-card-meta">Includes one pending listing</p>
+                <p class="stat-card-value" id="stat-owner-total-machines">{{ $totalMachines }}</p>
+                <p class="stat-card-meta">{{ $pendingMeta }}</p>
               </div>
 
               <div class="stat-card">
@@ -54,31 +74,29 @@
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-active-machines">3</p>
-                <p class="stat-card-meta">Active and eligible for requests</p>
+                <p class="stat-card-value" id="stat-owner-active-machines">{{ $activeBookableMachines }}</p>
+                <p class="stat-card-meta">Approved and active for new requests</p>
               </div>
 
               <div class="stat-card">
                 <div class="stat-card-head">
-                  <p class="stat-card-label">Available Capacity</p>
+                  <p class="stat-card-label">Scheduled Capacity</p>
                   <span class="stat-card-icon stat-icon-approvals">
                     <i class="fa-solid fa-clock" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-available-capacity">
-                  14 hrs/day
-                </p>
-                <p class="stat-card-meta">Across active machines</p>
+                <p class="stat-card-value" id="stat-owner-available-capacity">{{ $capacityLabel }}</p>
+                <p class="stat-card-meta">{{ $capacityMeta }}</p>
               </div>
 
-              <div class="stat-card stat-card-alert">
+              <div class="stat-card {{ $pendingBookingRequests > 0 ? 'stat-card-alert' : '' }}">
                 <div class="stat-card-head">
                   <p class="stat-card-label">Pending Booking Requests</p>
                   <span class="stat-card-icon stat-icon-approvals">
                     <i class="fa-solid fa-inbox" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-pending-requests">2</p>
+                <p class="stat-card-value" id="stat-owner-pending-requests">{{ $pendingBookingRequests }}</p>
                 <p class="stat-card-meta">Awaiting an owner decision</p>
               </div>
 
@@ -89,8 +107,8 @@
                     <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-accepted-bookings">1</p>
-                <p class="stat-card-meta">Confirmed and awaiting work</p>
+                <p class="stat-card-value" id="stat-owner-accepted-bookings">{{ $acceptedBookings }}</p>
+                <p class="stat-card-meta">Accepted and awaiting payment confirmation</p>
               </div>
 
               <div class="stat-card">
@@ -100,8 +118,8 @@
                     <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-ongoing-work">1</p>
-                <p class="stat-card-meta">Paid and in progress</p>
+                <p class="stat-card-value" id="stat-owner-ongoing-work">{{ $ongoingWork }}</p>
+                <p class="stat-card-meta">Bookings currently in progress</p>
               </div>
 
               <div class="stat-card">
@@ -111,8 +129,8 @@
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value" id="stat-owner-completed-bookings">25</p>
-                <p class="stat-card-meta">Historical total</p>
+                <p class="stat-card-value" id="stat-owner-completed-bookings">{{ $completedWork }}</p>
+                <p class="stat-card-meta">Completed bookings for your machines</p>
               </div>
 
               <div class="stat-card">
@@ -122,8 +140,8 @@
                     <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
                   </span>
                 </div>
-                <p class="stat-card-value">&#8377;1,84,600</p>
-                <p class="stat-card-meta">All-time total</p>
+                <p class="stat-card-value">{{ $earningsLabel }}</p>
+                <p class="stat-card-meta">{{ $earningsMeta }}</p>
               </div>
             </div>
           </section>
@@ -136,92 +154,37 @@
                 aria-labelledby="recent-activity-heading"
               >
                 <div class="dashboard-card-header">
-                  <h2
-                    class="dashboard-card-title"
-                    id="recent-activity-heading"
-                  >
+                  <h2 class="dashboard-card-title" id="recent-activity-heading">
                     <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
                     Recent important activity
                   </h2>
-                  <a
-                    class="btn-im btn-im-outline btn-im-sm"
-                    href="{{ route('owner.notifications') }}"
-                    >View notifications</a
-                  >
+                  <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('owner.notifications') }}">View notifications</a>
                 </div>
                 <div class="dashboard-card-body">
-                  <ol class="activity-feed-list">
-                    <li class="activity-feed-item">
-                      <span
-                        class="activity-feed-icon activity-icon-info"
-                        aria-hidden="true"
-                        ><i class="fa-solid fa-inbox"></i
-                      ></span>
-                      <div class="activity-feed-body">
-                        <p class="activity-feed-text">
-                          New booking request
-                          <strong>BR-2043</strong> from Delta Gears &amp; Shafts
-                          for
-                          <a href="{{ route('owner.booking-requests') }}"
-                            >Haas VF-2 CNC Vertical Milling</a
-                          >.
-                        </p>
-                        <p class="activity-feed-meta">Today, 10:15 AM</p>
-                      </div>
-                    </li>
-                    <li class="activity-feed-item">
-                      <span
-                        class="activity-feed-icon activity-icon-warning"
-                        aria-hidden="true"
-                        ><i class="fa-regular fa-clock"></i
-                      ></span>
-                      <div class="activity-feed-body">
-                        <p class="activity-feed-text">
-                          Request <strong>BR-2041</strong> from Apex Auto
-                          Components is awaiting buyer payment of
-                          <strong>&#8377;6,400</strong>.
-                        </p>
-                        <p class="activity-feed-meta">Today, 09:40 AM</p>
-                      </div>
-                    </li>
-                    <li class="activity-feed-item">
-                      <span
-                        class="activity-feed-icon activity-icon-success"
-                        aria-hidden="true"
-                        ><i class="fa-solid fa-screwdriver-wrench"></i
-                      ></span>
-                      <div class="activity-feed-body">
-                        <p class="activity-feed-text">
-                          Booking <strong>CS-10026</strong> for Metro
-                          Engineering Works reached
-                          <a href="{{ route('owner.ongoing-work') }}"
-                            >60% work progress</a
-                          >.
-                        </p>
-                        <p class="activity-feed-meta">Today, 08:05 AM</p>
-                      </div>
-                    </li>
-                    <li class="activity-feed-item">
-                      <span
-                        class="activity-feed-icon activity-icon-warning"
-                        aria-hidden="true"
-                        ><i class="fa-solid fa-clipboard-check"></i
-                      ></span>
-                      <div class="activity-feed-body">
-                        <p class="activity-feed-text">
-                          Machine <strong>M-1005</strong> (Jyoti CNC Turning
-                          Center DX-200) is awaiting admin approval.
-                        </p>
-                        <p class="activity-feed-meta">Yesterday, 04:20 PM</p>
-                      </div>
-                    </li>
-                  </ol>
+                  @if ($recentActivities->isEmpty())
+                    <div class="empty-state" role="status">
+                      <div class="empty-state-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></div>
+                      <h3 class="h6 mb-2">No recent activity available.</h3>
+                      <p class="text-muted mb-0">Activity will appear here when your machines, bookings, or payments change.</p>
+                    </div>
+                  @else
+                    <ol class="activity-feed-list">
+                      @foreach ($recentActivities as $activity)
+                        <li class="activity-feed-item">
+                          <span class="activity-feed-icon {{ $activity['style'] }}" aria-hidden="true">
+                            <i class="fa-solid {{ $activity['icon'] }}"></i>
+                          </span>
+                          <div class="activity-feed-body">
+                            <p class="activity-feed-text">{{ $activity['text'] }}</p>
+                            <p class="activity-feed-meta">{{ \Illuminate\Support\Carbon::parse($activity['at'])->format('d M Y, h:i A') }}</p>
+                          </div>
+                        </li>
+                      @endforeach
+                    </ol>
+                  @endif
                 </div>
                 <div class="dashboard-card-footer">
-                  <span
-                    >Short activity summary only. Full notification history is
-                    available on the Notifications screen.</span
-                  >
+                  <span>Shows recent legitimate machine, booking, and successful payment records only.</span>
                 </div>
               </section>
             </div>
@@ -237,118 +200,57 @@
                 <div class="dashboard-card-body">
                   <div class="dashboard-shortcuts-grid">
                     <a class="shortcut-tile" href="{{ route('owner.machines') }}">
-                      <span class="shortcut-icon"
-                        ><i class="fa-solid fa-gears" aria-hidden="true"></i
-                      ></span>
+                      <span class="shortcut-icon"><i class="fa-solid fa-gears" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
                         <span class="shortcut-title d-block">My Machines</span>
-                        <span class="shortcut-meta d-block">5 listings</span>
+                        <span class="shortcut-meta d-block">{{ $totalMachines }} {{ \Illuminate\Support\Str::plural('listing', $totalMachines) }}</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
-                    <a
-                      class="shortcut-tile"
-                      href="{{ route('owner.booking-requests') }}"
-                    >
-                      <span class="shortcut-icon"
-                        ><i class="fa-solid fa-inbox" aria-hidden="true"></i
-                      ></span>
+                    <a class="shortcut-tile" href="{{ route('owner.booking-requests') }}">
+                      <span class="shortcut-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
-                        <span class="shortcut-title d-block"
-                          >Booking Requests</span
-                        >
-                        <span class="shortcut-meta d-block">2 pending</span>
+                        <span class="shortcut-title d-block">Booking Requests</span>
+                        <span class="shortcut-meta d-block">{{ $pendingBookingRequests }} pending</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
-                    <a
-                      class="shortcut-tile"
-                      href="{{ route('owner.availability') }}"
-                    >
-                      <span class="shortcut-icon"
-                        ><i
-                          class="fa-solid fa-calendar-days"
-                          aria-hidden="true"
-                        ></i
-                      ></span>
+                    <a class="shortcut-tile" href="{{ route('owner.availability') }}">
+                      <span class="shortcut-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
-                        <span class="shortcut-title d-block"
-                          >Machine Availability</span
-                        >
-                        <span class="shortcut-meta d-block"
-                          >14 hrs/day available</span
-                        >
+                        <span class="shortcut-title d-block">Machine Availability</span>
+                        <span class="shortcut-meta d-block">{{ $capacityLabel }}</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
-                    <a
-                      class="shortcut-tile"
-                      href="{{ route('owner.ongoing-work') }}"
-                    >
-                      <span class="shortcut-icon"
-                        ><i
-                          class="fa-solid fa-screwdriver-wrench"
-                          aria-hidden="true"
-                        ></i
-                      ></span>
+                    <a class="shortcut-tile" href="{{ route('owner.ongoing-work') }}">
+                      <span class="shortcut-icon"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
                         <span class="shortcut-title d-block">Ongoing Work</span>
-                        <span class="shortcut-meta d-block">1 in progress</span>
+                        <span class="shortcut-meta d-block">{{ $ongoingWork }} in progress</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
                     <a class="shortcut-tile" href="{{ route('owner.earnings') }}">
-                      <span class="shortcut-icon"
-                        ><i
-                          class="fa-solid fa-indian-rupee-sign"
-                          aria-hidden="true"
-                        ></i
-                      ></span>
+                      <span class="shortcut-icon"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
                         <span class="shortcut-title d-block">Earnings</span>
-                        <span class="shortcut-meta d-block"
-                          >&#8377;1,84,600 all-time</span
-                        >
+                        <span class="shortcut-meta d-block">{{ $hasSuccessfulPayments ? $earningsLabel.' recorded' : 'No successful payments yet' }}</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
                     <a class="shortcut-tile" href="{{ route('owner.reviews') }}">
-                      <span class="shortcut-icon"
-                        ><i class="fa-solid fa-star" aria-hidden="true"></i
-                      ></span>
+                      <span class="shortcut-icon"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
                       <span class="shortcut-info">
                         <span class="shortcut-title d-block">Reviews</span>
-                        <span class="shortcut-meta d-block"
-                          >4.7 average rating</span
-                        >
+                        <span class="shortcut-meta d-block">{{ $reviewCount > 0 ? $reviewLabel.' average' : 'No reviews yet' }}</span>
                       </span>
-                      <i
-                        class="fa-solid fa-arrow-right shortcut-arrow"
-                        aria-hidden="true"
-                      ></i>
+                      <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
                     </a>
                   </div>
                 </div>
                 <div class="dashboard-card-footer">
-                  <span
-                    >Detailed management screens are available from the sidebar
-                    and these quick links.</span
-                  >
+                  <span>Quick links use the same owner-scoped data as the overview cards.</span>
                 </div>
               </section>
             </div>

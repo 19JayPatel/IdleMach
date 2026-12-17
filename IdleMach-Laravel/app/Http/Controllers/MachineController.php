@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -50,8 +51,9 @@ class MachineController extends Controller
                 ->with(['images' => fn ($query) => $query->ordered()])
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
-                ->get()
-            : collect();
+                ->paginate(6)
+                ->withQueryString()
+            : Machine::query()->whereRaw('1 = 0')->paginate(6);
 
         return view('owner.machines', compact('machines'));
     }
@@ -157,7 +159,8 @@ class MachineController extends Controller
             ->with(['images' => fn ($query) => $query->ordered()])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->get();
+            ->paginate(6)
+            ->withQueryString();
 
         return view('owner.machines', [
             'machines' => $machines,

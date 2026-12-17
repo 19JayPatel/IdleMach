@@ -41,9 +41,9 @@
           <ul class="dashboard-nav-list">
             <li class="dashboard-nav-item">
               <a
-                class="dashboard-nav-link {{ request()->routeIs('buyer.explore-machines') ? 'active' : '' }}"
+                class="dashboard-nav-link {{ request()->routeIs('buyer.explore-machines', 'buyer.explore-machines.show') ? 'active' : '' }}"
                 href="{{ route('buyer.explore-machines') }}"
-                @if(request()->routeIs('buyer.explore-machines')) aria-current="page" @endif>
+                @if(request()->routeIs('buyer.explore-machines', 'buyer.explore-machines.show')) aria-current="page" @endif>
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 Explore Machines
               </a>

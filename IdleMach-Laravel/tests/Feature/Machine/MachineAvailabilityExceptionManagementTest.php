@@ -735,24 +735,26 @@ class MachineAvailabilityExceptionManagementTest extends TestCase
             ->assertSessionHasErrors('exception_date', null, 'availabilityExceptionCreate');
     }
 
-    public function test_today_validation_uses_application_timezone_utc(): void
+    public function test_today_validation_uses_booking_business_timezone(): void
     {
+        // 23:30 UTC is already 05:00 on the next IST business day.
         Carbon::setTestNow(Carbon::parse('2026-12-15 23:30:00', 'UTC'));
 
         try {
             $this->assertSame('UTC', config('app.timezone'));
+            $this->assertSame('Asia/Kolkata', config('app.booking_timezone'));
 
             [$owner, , $machine] = $this->ownerWithMachine();
 
             $this->actingAs($owner)
                 ->post(route('owner.machines.availability-exceptions.store', $machine), $this->payload([
-                    'exception_date' => '2026-12-15',
+                    'exception_date' => '2026-12-16',
                 ]))
                 ->assertSessionHasNoErrors();
 
             $this->actingAs($owner)
                 ->post(route('owner.machines.availability-exceptions.store', $machine), $this->payload([
-                    'exception_date' => '2026-12-14',
+                    'exception_date' => '2026-12-15',
                 ]))
                 ->assertSessionHasErrors('exception_date', null, 'availabilityExceptionCreate');
         } finally {

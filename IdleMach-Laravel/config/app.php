@@ -69,6 +69,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Booking Business Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Booking-domain dates and times are Indian business-local wall-clock
+    | values. System timestamps remain in the application timezone above.
+    |
+    */
+
+    'booking_timezone' => 'Asia/Kolkata',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

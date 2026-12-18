@@ -5,6 +5,7 @@ namespace App\Http\Requests\Machine;
 use App\Models\Machine;
 use App\Models\MachineAvailabilityException;
 use App\Models\User;
+use App\Support\BookingTime;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -86,7 +87,7 @@ class StoreMachineAvailabilityExceptionRequest extends FormRequest
         $requiresTimes = is_string($type) && $type !== 'closed';
 
         return [
-            'exception_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'exception_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.BookingTime::todayString()],
             'exception_type' => ['bail', 'required', 'string', Rule::in(self::TYPES)],
             'start_time' => [
                 'bail',

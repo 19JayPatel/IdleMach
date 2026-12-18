@@ -5,6 +5,7 @@ namespace App\Http\Requests\Machine;
 use App\Models\Machine;
 use App\Models\MachineReservedPeriod;
 use App\Models\User;
+use App\Support\BookingTime;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
@@ -72,7 +73,7 @@ class StoreMachineReservedPeriodRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reserved_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'reserved_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.BookingTime::todayString()],
             'start_time' => ['bail', 'required', 'date_format:H:i'],
             'end_time' => ['bail', 'required', 'date_format:H:i'],
             'reason' => ['nullable', 'string', 'max:2000'],

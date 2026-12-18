@@ -1,4 +1,4 @@
-﻿@extends('layouts.owner')
+@extends('layouts.owner')
 
 @section('title', 'Machine Availability - IdleMach Owner')
 
@@ -126,7 +126,7 @@
                   <i class="fa-solid fa-calendar-week" aria-hidden="true"></i>
                   Weekly schedule
                 </h2>
-                <span class="text-muted small">Recurring local times ({{ config('app.timezone') }})</span>
+                <span class="text-muted small">Recurring local times ({{ \App\Support\BookingTime::label() }})</span>
               </div>
               <div class="dashboard-card-body">
                 @if (! $selectedMachine)
@@ -468,7 +468,7 @@
                       <input type="hidden" name="exception_form" value="create">
                       <div class="col-12 col-md-3">
                         <label class="form-label" for="exception-date">Date</label>
-                        <input class="form-control @error('exception_date', 'availabilityExceptionCreate') is-invalid @enderror" id="exception-date" name="exception_date" type="date" value="{{ $showExceptionCreate ? old('exception_date') : now()->toDateString() }}" required>
+                        <input class="form-control @error('exception_date', 'availabilityExceptionCreate') is-invalid @enderror" id="exception-date" name="exception_date" type="date" value="{{ $showExceptionCreate ? old('exception_date') : \App\Support\BookingTime::todayString() }}" required>
                         @error('exception_date', 'availabilityExceptionCreate') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                       </div>
                       <div class="col-12 col-md-3">
@@ -672,7 +672,7 @@
                       <input type="hidden" name="reserved_period_form" value="create">
                       <div class="col-12 col-md-3">
                         <label class="form-label" for="reserved-date">Date</label>
-                        <input class="form-control @error('reserved_date', 'reservedPeriodCreate') is-invalid @enderror" id="reserved-date" name="reserved_date" type="date" value="{{ $showReservedCreate ? old('reserved_date') : now()->toDateString() }}" required>
+                        <input class="form-control @error('reserved_date', 'reservedPeriodCreate') is-invalid @enderror" id="reserved-date" name="reserved_date" type="date" value="{{ $showReservedCreate ? old('reserved_date') : \App\Support\BookingTime::todayString() }}" required>
                         @error('reserved_date', 'reservedPeriodCreate') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                       </div>
                       <div class="col-6 col-md-2">

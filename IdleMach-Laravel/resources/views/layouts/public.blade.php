@@ -7,6 +7,7 @@
       name="description"
       content="@yield('meta_description', 'IdleMach is a manufacturing-capacity marketplace where machine owners list unused machine hours and buyers find capacity for manufacturing work.')">
     <meta name="theme-color" content="#0f5c6b">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'IdleMach — Turn Idle Capacity Into Opportunity')</title>
 
     <link rel="icon" href="{{ asset('assets/icons/favicon.svg') }}" type="image/svg+xml">

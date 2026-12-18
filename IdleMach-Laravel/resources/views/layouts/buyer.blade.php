@@ -8,6 +8,7 @@
       content="@yield('meta_description', 'IdleMach buyer dashboard prototype for discovering sample manufacturing capacity, tracking booking requests and payments, and reviewing completed work. All records are illustrative demo data and no backend is connected.')"
     >
     <meta name="theme-color" content="#0f5c6b">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Buyer Dashboard — IdleMach')</title>
 

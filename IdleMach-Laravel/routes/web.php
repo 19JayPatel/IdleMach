@@ -159,9 +159,7 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
             ->whereNumber('machine')
             ->name('machines.operational-status.update');
 
-        Route::get('/booking-requests', function () {
-            return view('owner.booking-requests');
-        })->name('booking-requests');
+        Route::get('/booking-requests', [\App\Http\Controllers\Owner\BookingRequestController::class, 'index'])->name('booking-requests');
 
         Route::get('/accepted-bookings', function () {
             return view('owner.accepted-bookings');
@@ -211,9 +209,16 @@ Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
         Route::get('/explore-machines', [MarketplaceController::class, 'index'])->name('explore-machines');
         Route::get('/explore-machines/{machine}', [MarketplaceController::class, 'show'])->whereNumber('machine')->name('explore-machines.show');
 
-        Route::get('/booking-requests', function () {
-            return view('buyer.booking-requests');
-        })->name('booking-requests');
+        Route::get('/booking-requests', [\App\Http\Controllers\Buyer\BookingController::class, 'index'])->name('booking-requests');
+        Route::post('/machines/{machine}/bookings', [\App\Http\Controllers\Buyer\BookingController::class, 'store'])
+            ->whereNumber('machine')
+            ->name('machines.bookings.store');
+        Route::post('/machines/{machine}/availability-check', [\App\Http\Controllers\Buyer\BookingController::class, 'checkAvailability'])
+            ->whereNumber('machine')
+            ->name('machines.availability-check');
+        Route::get('/booking-requests/{booking}', [\App\Http\Controllers\Buyer\BookingController::class, 'show'])
+            ->whereNumber('booking')
+            ->name('booking-requests.show');
 
         Route::get('/accepted-bookings', function () {
             return view('buyer.accepted-bookings');

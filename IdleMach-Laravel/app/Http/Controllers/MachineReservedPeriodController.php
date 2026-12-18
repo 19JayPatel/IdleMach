@@ -25,27 +25,6 @@ class MachineReservedPeriodController extends Controller
         'reason',
     ];
 
-    /**
-     * Booking statuses that reserve capacity in the project workflow.
-     *
-     * `pending` and `completed` are retained conservatively because the source
-     * requirements leave their exact capacity treatment open. Rejected and
-     * cancelled bookings are explicitly terminal.
-     *
-     * @var list<string>
-     */
-    private const BINDING_BOOKING_STATUSES = [
-        'pending',
-        'accepted',
-        'payment_pending',
-        'confirmed',
-        'in_progress',
-        'completed',
-    ];
-
-    /** @var list<string> */
-    private const NON_BINDING_BOOKING_STATUSES = ['rejected', 'cancelled'];
-
     public function store(StoreMachineReservedPeriodRequest $request, Machine $machine): RedirectResponse
     {
         $this->authorizeMachine($request, $machine);
@@ -234,7 +213,7 @@ class MachineReservedPeriodController extends Controller
             ->get(['id', 'status', 'start_time', 'end_time']);
 
         foreach ($bookings as $booking) {
-            if (! $this->isBindingBookingStatus($booking->status)) {
+            if (! Booking::isCapacityBindingStatus($booking->status)) {
                 continue;
             }
 
@@ -248,26 +227,6 @@ class MachineReservedPeriodController extends Controller
                 ])->errorBag($ignore instanceof MachineReservedPeriod ? 'reservedPeriodUpdate' : 'reservedPeriodCreate');
             }
         }
-    }
-
-    private function isBindingBookingStatus(mixed $status): bool
-    {
-        if (! is_string($status) || $status === '') {
-            return true;
-        }
-
-        $normalized = strtolower(trim($status));
-
-        if (in_array($normalized, self::NON_BINDING_BOOKING_STATUSES, true)) {
-            return false;
-        }
-
-        if (! in_array($normalized, self::BINDING_BOOKING_STATUSES, true)) {
-            // Undefined statuses are not assumed to be non-binding.
-            return true;
-        }
-
-        return true;
     }
 
     private function normalizeTime(mixed $value): ?string

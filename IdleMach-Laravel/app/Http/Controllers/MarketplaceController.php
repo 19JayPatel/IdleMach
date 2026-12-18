@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Machine;
 use App\Models\MachineReservedPeriod;
+use App\Support\BookingTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -154,7 +155,7 @@ class MarketplaceController extends Controller
 
     public function show(Request $request, string $machine): View
     {
-        $today = today()->toDateString();
+        $today = BookingTime::todayString();
         $listing = Machine::publiclyApproved()->with([
             'company:id,company_name',
             'images' => fn ($images) => $images->ordered(),

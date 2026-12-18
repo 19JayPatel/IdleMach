@@ -32,6 +32,50 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Booking extends Model
 {
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_ACCEPTED = 'accepted';
+    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_PAYMENT_PENDING = 'payment_pending';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_IN_PROGRESS = 'in_progress';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    /**
+     * MVP capacity policy: these statuses reserve a slot. Completed bookings
+     * remain in historical conflict checks. Pending-request expiry is a Phase 6
+     * business-rule decision and is intentionally not implemented here.
+     *
+     * @var list<string>
+     */
+    public const BINDING_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_ACCEPTED,
+        self::STATUS_PAYMENT_PENDING,
+        self::STATUS_CONFIRMED,
+        self::STATUS_IN_PROGRESS,
+        self::STATUS_COMPLETED,
+    ];
+
+    /** @var list<string> */
+    public const NON_BINDING_STATUSES = [
+        self::STATUS_REJECTED,
+        self::STATUS_CANCELLED,
+    ];
+
+    /**
+     * Single source of truth for capacity checks. Unknown or malformed status
+     * values are treated conservatively as binding.
+     */
+    public static function isCapacityBindingStatus(mixed $status): bool
+    {
+        if (! is_string($status) || trim($status) === '') {
+            return true;
+        }
+
+        return ! in_array(strtolower(trim($status)), self::NON_BINDING_STATUSES, true);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

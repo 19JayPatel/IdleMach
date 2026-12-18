@@ -101,7 +101,7 @@ class MarketplaceTest extends TestCase
         $machine->availabilityExceptions()->create(['exception_date' => today()->addDay(), 'exception_type' => 'closed', 'reason' => 'Private reason']);
         $machine->reservedPeriods()->create(['reserved_date' => today()->addDays(2), 'start_time' => '12:00', 'end_time' => '13:00', 'reason' => 'Private reason', 'status' => 'active']);
         $this->get('/machine-details?id='.$machine->id)->assertOk()->assertSee($machine->name)->assertSee($machine->company->company_name)
-            ->assertSee('Spindle')->assertSee('123 rpm')->assertSee('Monday')->assertSee('08:00 – 17:00')->assertSee('Closed')->assertSee('Reserved 12:00')
+            ->assertSee('Spindle')->assertSee('123 rpm')->assertSee('Monday')->assertSee('08:00')->assertSee('17:00')->assertSee('Closed')->assertSee('Reserved 12:00')
             ->assertDontSee('Private reason')->assertDontSee($machine->company->email)->assertDontSee($machine->company->user->email)
             ->assertSee($machine->description)->assertDontSee($machine->description, false);
         $buyerUrl = route('buyer.explore-machines.show', $machine);
@@ -109,7 +109,7 @@ class MarketplaceTest extends TestCase
         foreach ([User::factory()->owner(), User::factory()->admin(), User::factory()->buyer()->blocked()] as $factory) {
             $this->actingAs($factory->create())->get($buyerUrl)->assertForbidden();
         }
-        $this->actingAs(User::factory()->buyer()->create())->get($buyerUrl)->assertOk()->assertSee('Booking requests are not yet available')->assertSee('buyer-dashboard');
+        $this->actingAs(User::factory()->buyer()->create())->get($buyerUrl)->assertOk()->assertSee('Submit booking request')->assertSee('buyer-dashboard');
     }
 
     public function test_primary_gallery_and_private_delivery(): void

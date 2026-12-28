@@ -10,11 +10,20 @@
       <p class="eyebrow">Bookings</p>
       <h1 class="dashboard-title">Booking Requests</h1>
       <p class="dashboard-subtitle">
-        Incoming buyer requests for your machines. Review details here. Accept/reject workflow is handled in the next phase.
+        Incoming buyer requests for your machines. Review details, accept or reject pending requests, and manage work progress.
         Booking dates and times are {{ \App\Support\BookingTime::label() }} business-local times.
       </p>
     </div>
   </div>
+
+  @if (session('booking_status'))
+    <div class="alert alert-success" role="status">{{ session('booking_status') }}</div>
+  @endif
+  @if ($errors->any())
+    <div class="alert alert-danger" role="alert">
+      <ul class="mb-0 ps-3">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+    </div>
+  @endif
 
   <section class="dashboard-card" id="booking-requests" aria-labelledby="booking-requests-heading">
     <div class="dashboard-card-header">
@@ -46,6 +55,7 @@
                 <th scope="col">Hours</th>
                 <th scope="col">Amount</th>
                 <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -63,6 +73,7 @@
                     'cancelled' => 'status-cancelled',
                     default => 'status-pending',
                   };
+                  $displayStatus = $booking->displayStatusLabel();
                 @endphp
                 <tr>
                   <td>
@@ -80,9 +91,16 @@
                   <td>{{ $booking->required_date?->format('d M Y') }}</td>
                   <td>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} – {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</td>
                   <td>{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hours</td>
-                  <td>₹{{ number_format((float) $booking->total_amount, 2) }}</td>
+                  <td>Rs. {{ number_format((float) $booking->total_amount, 2) }}</td>
                   <td>
-                    <span class="status-badge {{ $badgeClass }}">{{ str_replace('_', ' ', ucfirst($status)) }}</span>
+                    <span class="status-badge {{ $badgeClass }}">{{ $displayStatus }}</span>
+                  </td>
+                  <td>
+                    <div class="table-actions">
+                      <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('owner.booking-requests.show', $booking) }}">
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i> View
+                      </a>
+                    </div>
                   </td>
                 </tr>
               @endforeach

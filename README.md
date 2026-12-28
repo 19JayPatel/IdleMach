@@ -6,9 +6,9 @@ IdleMach is a manufacturing-capacity marketplace concept that connects machine o
 
 This repository contains the accepted static frontend prototype built using HTML, CSS, JavaScript, Bootstrap 5, and Font Awesome, plus a Laravel 13 application under `IdleMach-Laravel/`.
 
-The frontend demonstrates the public website, marketplace discovery, machine details, authentication interfaces, and role-based dashboard experiences. The Laravel application includes converted Blade views, shared assets, routes, Eloquent models, migrations, authentication controllers/FormRequests, role middleware, ownership policies, factories, and automated tests. Authentication and role-based access are implemented; marketplace business workflows remain incomplete.
+The frontend demonstrates the public website, marketplace discovery, machine details, authentication interfaces, and role-based dashboard experiences. The Laravel application includes converted Blade views, shared assets, routes, Eloquent models, migrations, authentication controllers/FormRequests, role middleware, ownership policies, factories, database-backed marketplace and booking workflows, and automated tests. The approved **payment-free booking MVP** is implemented: buyers submit booking requests, owners accept/reject them and manage work progress, buyers confirm completed work, and admins monitor bookings read-only. No payment record is created by the active workflow.
 
-> **Important:** This is not yet a live marketplace. Owner and Buyer registration, login, logout, role-based dashboard protection, and owner company creation during registration are implemented and were manually verified with local Laragon/MySQL where noted. Company and Machine CRUD workflows, machine creation/editing persistence, booking workflows, payment workflows, review workflows, real payment gateway integration, file uploads, and notification delivery are not connected. Existing dashboard sample records remain frontend-only.
+> **Final MVP revision (2026-12-19):** Earlier statements in this file describing booking, marketplace, or dashboard workflows as unimplemented are superseded by this revision and by `IdleMach-Laravel/docs/SRS.md`. Payment records, demo payments, reviews, notifications, document-upload workflows, real gateways, refunds, commissions, payouts, AI/chat, and analytics remain out of scope. MySQL suites, manual browser verification, and production release are not claimed here.
 
 ---
 
@@ -34,19 +34,31 @@ The frontend implementation covers:
 
 **Frontend status:** Phase 0.2, Phases 2–4, Phase 4.5, and Phase 4.6 are complete for the accepted static prototype. Phase 1 implementation is complete except for the blocked final brand identity and provisional tokens. Phase 3 frontend implementation is complete for the approved dashboard overviews and shared shell only; separate Admin company/owner and buyer management screens remain undefined and unbuilt. For these reasons, `task.md` records Phase 0, Phase 1, and Phase 3 as partially completed. The Phase 0.1 document-review items are not separately tracked as completed verification steps.
 
-**Laravel status:** Phase 5 — Laravel 13 Application Foundation — is partially complete for the full Laravel foundation, and Phase 5.5 — Authentication, Role Access, Ownership Foundation, and Security Verification — is complete with warnings. The Laravel 13 application includes local MySQL environment settings, shared CSS/JavaScript/assets, Blade layouts and views, GET routes, Eloquent models, and core migrations. Implemented Phase 5.5 components include Auth controllers, `LoginRequest`/`RegisterRequest`, POST routes for registration/login/logout, `EnsureUserHasRole` role middleware, Company/Machine ownership policies, model/factory support, and authentication/ownership/security feature tests. Company and Machine CRUD workflows, machine creation/editing persistence, booking workflows, payment workflows, review workflows, file uploads, and notification delivery are not connected.
+**Laravel status:** The approved payment-free MVP is implemented in `IdleMach-Laravel/`: authentication and role access, owner company and machine management, admin machine approval, availability/capacity validation, public and buyer marketplace, the full booking request → accept → work → buyer-confirmation lifecycle, database-backed role dashboards, and read-only admin booking monitoring. Earlier text that calls these workflows “not connected” is historical and superseded. The authoritative implementation specification is `IdleMach-Laravel/docs/SRS.md`.
 
-**Database status:** Availability is represented by `machine_weekly_schedules`, `machine_availability_exceptions`, and `machine_reserved_periods`; there is no `machine_availabilities` table. Migrations also exist for machine specifications and payment deadline rules. No seed records are registered. No new migrations were introduced during Phase 5.5.
+**Database status:** Availability is represented by `machine_weekly_schedules`, `machine_availability_exceptions`, and `machine_reserved_periods`; there is no `machine_availabilities` table. Bookings now persist lifecycle timestamps and status transitions. Legacy `payments` and `payment_deadline_rules` schema remains as pre-MVP residue; the active workflow never writes a payment. No seed records are registered, and no schema changes were introduced by this final pass.
 
-**Testing status:** Automated PHPUnit/SQLite verification: full PHPUnit suite PASS (86 tests, 751 assertions), PHP lint checks passed, and 34 dashboard routes were verified with correct authentication and role middleware. Manual local Laragon/MySQL/browser checks: Owner registration works, owner company creation works during registration, Buyer registration works without creating a company, Owner and Buyer login and dashboard access work, and cross-role dashboard access returned 403 Forbidden. Earlier static-frontend browser checks remain recorded in `task.md`.
+**Testing status (final pass):** Default isolated SQLite suite PASS — **434 tests, 3001 assertions** (`php artisan test --compact`, ~58 s). Focused booking/dashboard tests PASS — **21 tests, 157 assertions**. PHP lint: 38 modified/new PHP files, 0 failures. Blade `view:cache` succeeded, `route:list --path=booking` showed the expected 15 routes, and compiled views were cleared afterwards. `git diff --check` reported no whitespace errors. Earlier manual local Laragon/MySQL/browser checks and static-frontend checks remain attributed to those earlier sessions; no new MySQL or browser verification was performed.
 
 The accepted frontend design, layouts, dashboards, sample records, reviews, ratings, machine listings, and existing images are retained. Approved visitor-facing wording in visible public page content has been cleaned up; prototype disclosures remain in page metadata and internal interface notices. Retained records and internal interface feedback remain frontend-only and are not persisted to a backend.
 
-Blade screens outside the implemented authentication/role-access scope still render retained sample records and use frontend-only interactions. Authentication and role-based dashboard access are implemented; Company/Machine CRUD, booking, payment, review, upload, and notification workflows are not connected to live backend services.
+Database-backed booking and dashboard screens now read real records. Remaining sample records/preview-only screens (notably payment history, reviews, notifications, and some management previews) are outside the approved MVP and are not live workflows.
 
-**Current next stage:** Address Phase 5.5.5 warnings as needed, then proceed to the next approved implementation phase for marketplace business workflows (Company/Machine CRUD and related owner/admin workflows), while keeping booking, payment, and review workflows out of scope until their phases are implemented.
+**Current status:** The approved payment-free MVP is complete and documented. Payment, review, notification, upload, gateway, refund, commission, payout, AI/chat, and analytics work stays deferred. Remaining verification blockers are opt-in MySQL suites (isolated credentials not supplied) and manual browser confirmation.
 
-Refer to the repository's `task.md` for detailed task progress and verification notes.
+Refer to the repository's `task.md` for detailed task progress and verification notes. The implemented state model is:
+
+| From | Actor / action | Result |
+| --- | --- | --- |
+| — | Buyer submits booking request | `pending` (server-validated, availability/capacity checked, price calculated) |
+| `pending` | Buyer cancels | `cancelled` (capacity released) |
+| `pending` | Owner rejects with reason | `rejected` (capacity released) |
+| `pending` | Owner accepts | `confirmed` (availability rechecked; **no payment**, `payment_deadline_at` null) |
+| `confirmed` | Owner starts work | `in_progress` (scheduled start reached) |
+| `in_progress` | Owner finishes work | `in_progress` with `work_completed_at` set — “Awaiting Buyer Confirmation” |
+| `in_progress` (finished) | Buyer confirms completion | `completed` (`completion_confirmed_at` set) |
+
+Legacy `accepted` and `payment_pending` values remain only as compatibility labels/groupings and are not produced by the active workflow.
 
 ---
 
@@ -112,7 +124,7 @@ http://localhost:8000/
 
 Any other static HTTP server can also be used.
 
-These commands run the static prototype only. For the Laravel application under `IdleMach-Laravel/`, configure local `.env` values and use `php artisan serve` for local development. Phase 5.5 automated PHPUnit/SQLite tests and manual local Laragon/MySQL checks were completed as recorded in `task.md`; do not treat this as evidence that booking, payment, review, upload, notification, or Company/Machine CRUD workflows are connected. No migration or seed command should be run as part of documentation review.
+These commands run the static prototype only. For the Laravel application under `IdleMach-Laravel/`, configure local `.env` values and use `php artisan serve` for local development. Do not commit `.env` or use live/shared database credentials. The default automated suite uses isolated SQLite; the opt-in MySQL suites (`MysqlConnection`, `MysqlFunctional`, `MysqlConcurrency`) require separately validated isolated credentials. No migration or seed command should be run as part of documentation review. See `IdleMach-Laravel/docs/SRS.md` for the implemented MVP scope.
 
 ---
 
@@ -135,7 +147,7 @@ The table below lists the original static HTML pages in `IdleMach-Frontend/`. It
 | Buyer Dashboard  | `buyer-dashboard.html` | Static buyer dashboard prototype; Laravel buyer dashboard routes are protected by auth and buyer role middleware |
 | Styleguide       | `styleguide.html`      | Design tokens, reusable components, and frontend styling reference                                         |
 
-Converted Blade views and role-specific module screens are located under `IdleMach-Laravel/resources/views/`. The static admin dashboard contains management shortcuts and previews; separate UI-only Blade screens exist for Admin users, machines, approvals, bookings, payments, reviews, reports/activity, business rules, and profile. Dedicated company/owner and buyer management screens are not defined. Authentication and role-access routes/controllers are implemented, but most dashboard module screens still render frontend-only sample records and do not read or write business records.
+Converted Blade views and role-specific module screens are located under `IdleMach-Laravel/resources/views/`. Marketplace, booking, and dashboard screens now read real database records. Legacy/preview-only screens still exist for payments, reviews, notifications, reports/activity, business rules, and profile; they are outside the approved MVP and are not active workflows.
 
 A UI-only `buyer/profile.blade.php` shell exists with local validation feedback; the approved buyer profile field set remains undefined and no account data is read or written.
 
@@ -406,7 +418,7 @@ The frontend demonstrates the following interactions:
 - Local review feedback.
 - Notifications and demo sign-out.
 
-All items in the Admin, Machine Owner, and Buyer dashboard lists above are UI demonstrations using retained sample records; they are not implemented backend actions. Dashboard records are retained sample data, and dashboard interactions are frontend-only; no records are persisted to a backend. Payment rows, including failed attempts, and earnings figures are retained samples; no payment attempt is created or persisted by the frontend.
+**Revision note:** The dashboard overview bullets above describe the original static prototype. In the Laravel MVP, buyer/owner/admin dashboard counts and recent booking activity are database-backed, and booking request/accept/reject/start/finish/confirm actions are implemented **without payment**. Payment history, review, notification, and preview-only management screens remain frontend samples and are outside the approved scope; no payment attempt is created.
 
 ---
 
@@ -431,53 +443,45 @@ The frontend review includes responsive checks and static source inspections. Re
 
 ## 10. Prototype Limitations
 
-Authentication and role-based access are implemented for the current Phase 5.5 scope, but IdleMach marketplace business workflows remain incomplete.
+The approved payment-free MVP is implemented. This section supersedes the earlier Phase 5.5-only limitation statement.
 
-Implemented in the Laravel application (Phase 5.5):
+Implemented in the Laravel application:
 
-- Owner and Buyer registration with server-side validation and CSRF protection.
-- Owner company creation during owner registration in a database transaction.
-- Login, logout, session regeneration/invalidation, remember-me, and rate limiting.
-- Role-based dashboard route protection (`auth` + `role:*`) and cross-role access denial.
-- Company/Machine ownership policies and ownership foundation tests (authorization foundation; CRUD workflows not implemented).
-- Automated PHPUnit/SQLite tests and manual local Laragon/MySQL checks as recorded above.
+- Owner/Buyer registration, login, logout, session handling, rate limiting, and role-protected areas.
+- Owner company and machine management, machine images/specifications, and admin machine approval.
+- Weekly schedules, exceptions, reserved periods, and server-side availability/capacity validation with locking.
+- Public/buyer marketplace with database-backed machines and details.
+- Payment-free booking request, cancel, accept, reject, start, finish, and buyer completion confirmation.
+- Database-backed buyer/owner dashboards and read-only admin booking monitoring.
 
-Not implemented / not connected:
+Out of scope / not implemented:
 
-- Company and Machine CRUD workflows.
-- Machine creation and editing connected to the database.
-- Booking workflows.
-- Payment workflows.
-- Review workflows.
-- Real payment gateway integration.
-- File uploads.
-- Notification delivery.
-- Persistent marketplace/business records beyond the implemented authentication/company-registration foundation.
+- Payment records, demo payments, gateways, refunds, commissions, payouts, and payment deadlines.
+- New review, notification, and document-upload workflows.
+- AI, chat, analytics, maps, mobile apps, and external notification delivery.
+- Manual browser verification and production release checks (not performed in this pass).
 
-Existing dashboard sample records remain frontend-only. A successful demo interaction outside the implemented authentication/role-access flows does not mean data has been saved to a database or that a real transaction has occurred.
-
-The refund policy remains unresolved, and no refund workflow is implemented. The approved MVP payment model uses simulated/demo records only: multiple payment attempts may exist for a booking, failed attempts must be retained, and only one successful payment may confirm a booking. No real money is charged. In-app notifications are planned through Laravel Notifications using the database channel, but no notification classes, events, persistence, or notification delivery are implemented.
+Legacy payment/review/notification screens and sample records remain as prototype residue. They are not active workflows and must not be presented as persisted business actions. No refund policy has been approved, and no real money is charged.
 
 ---
 
 ## 11. Development Roadmap
 
-The accepted frontend milestones through Phase 4.6 are in place; `task.md` records Phase 0, Phase 1, and Phase 3 as partially completed because of the specific open items noted above. Phase 5.5 is complete with warnings; marketplace business workflows remain pending.
+The accepted frontend milestones through Phase 4.6 are in place. In the Laravel application, the approved payment-free MVP scope (Phases 6–10 and the work-progress portion of Phase 12) is now implemented and verified, as recorded in `task.md`. Phase 11 (payment) is superseded by the payment-free decision and remains out of scope.
 
 | Phase   | Description                                                                                          |
 | ------- | ---------------------------------------------------------------------------------------------------- |
-| Phase 5 | Laravel 13 Application Foundation - partially complete (remaining non-auth foundation verification/items as tracked in `task.md`) |
-| Phase 5.5 | Authentication, Role Access, Ownership Foundation, and Security Verification - complete with warnings |
-| Phase 6 | Authentication and Role Access - core implementation completed in Phase 5.5; remaining related items tracked in `task.md` |
-| Phase 7 | Machine Owner Module - pending (Company/Machine CRUD not connected)                                  |
-| Phase 8 | Admin Module and Machine Approval - pending                                                          |
-| Phase 9 | Buyer Marketplace - pending                                                                          |
-| Phase 10 | Booking Workflow - pending                                                                          |
-| Phase 11 | Payment Records and Booking Confirmation - pending                                                  |
-| Phase 12 | Work Progress, Completion, and Reviews - pending                                                    |
-| Phase 13 | Notifications - pending                                                                             |
-| Phase 14 | Security, Testing, and Release Preparation - pending                                                |
-| Phase 15 | Optional Future Enhancements - pending                                                              |
+| Phase 5 / 5.5 | Laravel foundation, authentication, role access, ownership foundation — implemented              |
+| Phase 6 | Authentication and Role Access — core implemented                                                    |
+| Phase 7 | Machine Owner Module — implemented for the approved company/machine/availability scope              |
+| Phase 8 | Admin Module and Machine Approval — implemented; read-only booking monitoring included              |
+| Phase 9 | Buyer Marketplace — implemented with database-backed machines and details                            |
+| Phase 10 | Booking Workflow — implemented as payment-free request/accept/reject/cancel lifecycle               |
+| Phase 11 | Payment Records and Booking Confirmation — **out of scope / superseded**; no payment in active flow  |
+| Phase 12 | Work Progress, Completion, and Buyer Confirmation — implemented; new reviews deferred               |
+| Phase 13 | Notifications — deferred                                                                             |
+| Phase 14 | Security, Testing, and Release Preparation — automated checks current; manual/MySQL checks pending   |
+| Phase 15 | Optional Future Enhancements — deferred                                                              |
 
 For detailed tasks, dependencies, open decisions, and completion criteria, refer to the root-level `task.md`.
 
@@ -496,6 +500,7 @@ The repository contains additional documentation for product and technical decis
 | `memory.md`        | Concise project context                              |
 | `task.md`          | Development roadmap, task status, and open decisions |
 | `CapacityShare.md` | Original project notes and historical requirements   |
+| `IdleMach-Laravel/docs/SRS.md` | Implemented payment-free MVP software requirements specification |
 
 Follow the documented decision hierarchy when requirements conflict. Do not invent missing business rules or silently expand the approved MVP scope.
 

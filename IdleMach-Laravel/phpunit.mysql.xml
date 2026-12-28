@@ -13,6 +13,7 @@
             <file>tests/Feature/BuyerBookingRequestHardeningTest.php</file>
             <file>tests/Feature/BuyerBookingSecurityTest.php</file>
             <file>tests/Feature/BuyerBookingTimezoneTest.php</file>
+            <file>tests/Feature/BookingWorkflowTest.php</file>
         </testsuite>
         <testsuite name="MysqlConcurrency">
             <directory>tests/Concurrent/Mysql</directory>

@@ -76,24 +76,7 @@
                 Booking Management
               </a>
             </li>
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('admin.payments') ? 'active' : '' }}"
-                href="{{ route('admin.payments') }}"
-                @if(request()->routeIs('admin.payments')) aria-current="page" @endif>
-                <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
-                Payment Management
-              </a>
-            </li>
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('admin.reviews') ? 'active' : '' }}"
-                href="{{ route('admin.reviews') }}"
-                @if(request()->routeIs('admin.reviews')) aria-current="page" @endif>
-                <i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i>
-                Review Management
-              </a>
-            </li>
+
             <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('admin.reports') ? 'active' : '' }}"

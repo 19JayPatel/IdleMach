@@ -22,11 +22,17 @@
   @if (session('booking_status'))
     <div class="alert alert-success" role="status">{{ session('booking_status') }}</div>
   @endif
+  @if ($errors->any())
+    <div class="alert alert-danger" role="alert">
+      <ul class="mb-0 ps-3">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+    </div>
+  @endif
 
   @php
     $machine = $booking->machine;
     $image = $machine?->images?->first()?->url();
     $status = (string) $booking->status;
+    $displayStatus = $booking->displayStatusLabel();
   @endphp
 
   <section class="dashboard-card">
@@ -36,7 +42,7 @@
         {{ $booking->booking_number }}
       </h2>
       <span class="status-badge {{ match($status){'pending'=>'status-pending','accepted'=>'status-accepted','payment_pending'=>'status-payment-pending','confirmed'=>'status-confirmed','in_progress'=>'status-in-progress','completed'=>'status-completed','rejected'=>'status-rejected','cancelled'=>'status-cancelled',default=>'status-pending'} }}">
-        {{ str_replace('_', ' ', ucfirst($status)) }}
+        {{ $displayStatus }}
       </span>
     </div>
     <div class="dashboard-card-body">
@@ -64,10 +70,10 @@
         <div class="col-lg-6">
           <h3 class="h6">Pricing (estimated at request time)</h3>
           <dl class="detail-spec-list">
-            <div><dt>Hourly rate</dt><dd>₹{{ number_format((float) $booking->hourly_rate, 2) }}</dd></div>
-            <div><dt>Total amount</dt><dd>₹{{ number_format((float) $booking->total_amount, 2) }}</dd></div>
+            <div><dt>Hourly rate</dt><dd>Rs. {{ number_format((float) $booking->hourly_rate, 2) }}</dd></div>
+            <div><dt>Total amount</dt><dd>Rs. {{ number_format((float) $booking->total_amount, 2) }}</dd></div>
           </dl>
-          <p class="small text-muted">This is the booking amount snapshot stored for this request. It is not a payment confirmation.</p>
+          <p class="small text-muted">This is the estimated booking amount snapshot stored for this request. No payment is required in this workflow.</p>
 
           <h3 class="h6 mt-4">Work details</h3>
           <dl class="detail-spec-list">
@@ -82,20 +88,54 @@
       <div class="dashboard-demo-banner mt-3" role="note">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
-          <strong>Request status: {{ str_replace('_', ' ', $status) }}.</strong>
-          @if ($status === 'pending')
-            Your request has been submitted and is waiting for owner review. This does not guarantee acceptance or reservation until the workflow confirms it.
-          @elseif ($status === 'accepted')
-            The owner accepted the request. Payment/confirmation steps are handled in the next workflow phases.
-          @elseif ($status === 'rejected')
+          <strong>Status: {{ $displayStatus }}.</strong>
+          @if ($status === \App\Models\Booking::STATUS_PENDING)
+            Your request has been submitted and is waiting for owner review.
+          @elseif ($status === \App\Models\Booking::STATUS_CONFIRMED)
+            The owner accepted your request. The booking is confirmed and no payment is required.
+          @elseif ($status === \App\Models\Booking::STATUS_IN_PROGRESS && $booking->work_completed_at === null)
+            Work is in progress.
+          @elseif ($status === \App\Models\Booking::STATUS_IN_PROGRESS && $booking->work_completed_at !== null && $booking->completion_confirmed_at === null)
+            The owner marked work as finished. Please confirm completion if the work is done.
+          @elseif ($status === \App\Models\Booking::STATUS_COMPLETED)
+            This booking is completed.
+          @elseif ($status === \App\Models\Booking::STATUS_REJECTED)
             This request was rejected.
-          @elseif ($status === 'cancelled')
+            @if ($booking->cancellation_reason)
+              <div class="mt-1"><strong>Reason:</strong> {{ $booking->cancellation_reason }}</div>
+            @endif
+          @elseif ($status === \App\Models\Booking::STATUS_CANCELLED)
             This request was cancelled.
+          @elseif ($status === \App\Models\Booking::STATUS_ACCEPTED || $status === \App\Models\Booking::STATUS_PAYMENT_PENDING)
+            This booking is in a legacy workflow state from before the payment-free flow. Please contact support/admin if it needs attention.
           @else
             This booking is being handled by the system workflow.
           @endif
         </div>
       </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        @if ($status === \App\Models\Booking::STATUS_PENDING)
+          <form method="POST" action="{{ route('buyer.booking-requests.cancel', $booking) }}" onsubmit="return confirm('Cancel this pending booking request?');">
+            @csrf
+            @method('PATCH')
+            <button type="submit" class="btn-im btn-im-outline text-danger">
+              <i class="fa-solid fa-ban" aria-hidden="true"></i> Cancel request
+            </button>
+          </form>
+        @endif
+
+        @if ($status === \App\Models\Booking::STATUS_IN_PROGRESS && $booking->work_completed_at !== null && $booking->completion_confirmed_at === null)
+          <form method="POST" action="{{ route('buyer.booking-requests.confirm-completion', $booking) }}" onsubmit="return confirm('Confirm that the work is completed? This will finalize the booking.');">
+            @csrf
+            @method('PATCH')
+            <button type="submit" class="btn-im btn-im-primary">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Confirm completion
+            </button>
+          </form>
+        @endif
+      </div>
+
     </div>
   </section>
 @endsection

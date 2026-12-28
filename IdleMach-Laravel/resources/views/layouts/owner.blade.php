@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="@yield('meta_description', 'IdleMach machine owner dashboard prototype for managing company details, machine listings, capacity, booking requests, ongoing work, earnings, and reviews. All records are illustrative demo data and no backend is connected.')"
+      content="@yield('meta_description', 'IdleMach machine owner workspace for managing real company details, machine listings, booking requests, and work progress.')"
     >
     <meta name="theme-color" content="#0f5c6b">
     <meta name="robots" content="noindex, nofollow">

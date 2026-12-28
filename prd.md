@@ -19,6 +19,13 @@ The Laravel application will integrate the accepted frontend without an unapprov
 
 ------------------------------------------------------------------------
 
+> **Final MVP revision (2026-12-19):** This PRD preserves the original
+> payment-confirmed product requirements for traceability. They are
+> superseded for the implemented MVP by `IdleMach-Laravel/docs/SRS.md`:
+> owner acceptance confirms the booking directly, no payment record is
+> created, and payment/review/notification/upload/gateway work is deferred.
+> Sections 7, 11.5, 13, and 24 below must be read with this revision.
+
 ## 1. Document purpose
 
 This Product Requirements Document (PRD) describes the purpose, users,
@@ -267,16 +274,19 @@ The main business flow is:
 9.  Buyer opens the machine details and checks availability.
 10. Buyer sends a booking request with work requirements.
 11. Owner reviews the request and accepts or rejects it.
-12. If accepted, the buyer proceeds to payment.
-13. Successful payment confirms the booking.
-14. Manufacturing work takes place.
-15. Owner marks work as completed.
-16. Buyer can submit a review and rating.
+12. Owner acceptance confirms the booking directly; no payment step exists.
+13. Manufacturing work takes place and the owner starts work at the
+    scheduled time.
+14. Owner marks work finished; the booking stays `in_progress` and is
+    shown as “Awaiting Buyer Confirmation”.
+15. Buyer confirms completion; the booking becomes `completed`.
+16. New reviews and notifications are deferred for this MVP.
 
-The heart of IdleMach is:
+The implemented MVP flow is:
 
-**LIST → DISCOVER → REQUEST → ACCEPT → PAY → BOOK → WORK → COMPLETE →
-REVIEW**
+**LIST → DISCOVER → REQUEST → ACCEPT → WORK → FINISH → BUYER CONFIRM**
+
+The payment-centred flow below remains historical only.
 
 ## 8. Authentication and registration requirements
 
@@ -651,19 +661,22 @@ Calculation:
 **10 × ₹800 = ₹8,000**
 
 The amount shown should be based on the applicable hourly rate and
-requested hours. Any taxes, fees, deposits, discounts, or commission are
-not specified in the source and remain **To be decided**.
+requested hours. In the implemented MVP this is a server-calculated
+**estimate only**; it is never charged or paid. Any taxes, fees, deposits,
+discounts, or commission remain **To be decided** and are out of scope.
 
 ### 11.6 Booking tracking and cancellation
 
-Buyers can track booking progress and cancel bookings where allowed. The
-source does not define the complete cancellation policy, refund rules,
-or cancellation time limits. These must be decided before production
-payment and cancellation handling.
+Buyers can track booking progress and cancel their own **pending**
+requests. Cancelling releases capacity. Refund rules and cancellation time
+limits are not applicable to the payment-free MVP and remain deferred.
 
 ### 11.7 Work completion and review
 
-The owner marks the work as completed, after which the buyer may submit a review of the machine owner. Only the buyer can review the owner; owners cannot review buyers. Reviews are available only for completed bookings. The exact interaction between owner marking completion and buyer confirmation is **To be decided**.
+In the implemented MVP the owner marks work finished (`work_completed_at`)
+while the booking remains `in_progress`, and the buyer then confirms
+completion, which sets `completed`. New review creation is deferred; the
+`reviews.booking_id` unique constraint remains schema residue only.
 
 ## 12. Booking requirements
 
@@ -800,13 +813,14 @@ and must be finalized during backend design.
 
 ## 13. Payment requirements
 
-### 13.1 Payment flow
+### 13.1 Payment flow — superseded
 
-After the owner accepts a booking:
+The original requirement was:
 
 **Booking Amount → Payment → Payment Successful → Booking Confirmed**
 
-The MVP must use demo payment records only. The demo flow records a simulated payment outcome and must clearly identify it as a demo; it must not charge real money or imply that real funds were received. Real payment gateway integration is deferred to a later phase.
+That flow is **not implemented**. In the approved payment-free MVP, server-side pricing produces an estimate only and owner acceptance confirms
+the booking directly. No payment record is created, no real money is charged, and `payment_deadline_at` remains null. Demo payments, gateways, refunds, commissions, payouts, and payment deadlines are deferred to later phases.
 
 ### 13.2 Payment example
 
@@ -1619,15 +1633,15 @@ The first working version should focus on the core marketplace flow.
 -   Machine search
 -   Machine details
 -   Availability
--   Booking request
--   Accept/reject
--   Booking status
--   Payment record
--   Booking completion
--   Reviews
+-   Payment-free booking request
+-   Owner accept/reject and buyer cancel
+-   Booking status management
+-   Owner work start/finish and buyer completion confirmation
+-   Database-backed role dashboards and read-only admin monitoring
 
-Do not start the MVP with advanced AI, chat, maps, mobile apps, or
-complex payment settlement. First complete the core marketplace flow.
+Payment records, reviews, notifications, document-upload workflows,
+gateways, refunds, commissions, payouts, AI, chat, maps, mobile apps, and
+analytics are deferred and are not MVP must-haves.
 
 ## 25. Future features
 

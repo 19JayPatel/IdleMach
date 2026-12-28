@@ -7,6 +7,15 @@ designing, developing, testing, and extending IdleMach.
 
 ------------------------------------------------------------------------
 
+> **Final MVP revision (2026-12-19):** Sections 10 and 11 below describe
+> the original payment-confirmed design. They are superseded for the
+> approved MVP by the payment-free workflow specified in
+> `IdleMach-Laravel/docs/SRS.md`: owner acceptance sets `confirmed`
+> directly; no payment record is created; `payment_deadline_at` remains
+> null; legacy `accepted`/`payment_pending` values are compatibility labels
+> only. Payment, refund, commission, payout, review, and notification
+> rules remain deferred and are not active implementation requirements.
+
 ## 1. Core Project Identity
 
 1.  IdleMach is a **manufacturing capacity marketplace**.
@@ -273,18 +282,19 @@ Follow the project workflow:
 2.  Buyer checks machine details and availability.
 3.  Buyer submits a booking request.
 4.  Owner accepts or rejects the request.
-5.  Payment is made after owner acceptance.
-6.  Booking is confirmed after successful payment.
-7.  Work progresses and may be marked in progress.
-8.  Work is completed.
-9.  Buyer can complete the final confirmation/review step as permitted.
+5.  Owner acceptance confirms the booking directly; no payment step exists.
+6.  Work progresses and may be marked in progress.
+7.  Owner marks work finished; the status remains `in_progress` with
+    `work_completed_at` set ("Awaiting Buyer Confirmation").
+8.  Buyer confirms completion; the status becomes `completed`.
+9.  New reviews and notifications remain deferred for this MVP.
 
 Use the booking statuses defined by the project:
 
 -   `pending`
--   `accepted`
+-   `accepted` _(legacy compatibility label only; not produced by the active workflow)_
 -   `rejected`
--   `payment_pending`
+-   `payment_pending` _(legacy compatibility label only; not produced by the active workflow)_
 -   `confirmed`
 -   `in_progress`
 -   `completed`
@@ -292,8 +302,9 @@ Use the booking statuses defined by the project:
 
 Rules:
 
-1.  Owner acceptance must happen before payment.
-2.  A booking is not confirmed until successful payment is recorded.
+1.  Owner acceptance confirms the booking directly; no payment is required
+    or recorded.
+2.  Booking confirmation must never depend on a payment record.
 3.  A rejected booking must not proceed to payment or work.
 4.  A booking must not be marked completed before the work is actually
     completed.
@@ -305,10 +316,14 @@ Rules:
 8.  Users may only access bookings they are authorized to view.
 9.  Cancellation rules and refund conditions must follow an explicitly
     approved policy. Do not invent them.
-10. Keep the booking status history and related payment state
-    consistent.
+10. Keep booking status, actor, reason, and lifecycle timestamps
+    consistent; there is no active payment state.
 
-## 11. Payment Rules
+## 11. Payment Rules — Deferred / Not Active in This MVP
+
+These rules document the original design only. The active booking workflow
+does not create payment records; do not treat any rule below as an
+implementation requirement for the current MVP.
 
 Use the payment statuses defined by the project:
 
@@ -530,13 +545,12 @@ Prioritize the features identified for the MVP:
 -   Machine approval.
 -   Marketplace search and machine details.
 -   Machine availability and capacity.
--   Booking requests and owner decisions.
+-   Payment-free booking requests and owner decisions.
 -   Booking status management.
--   Payment record handling.
--   Work completion.
--   Reviews.
--   Basic notifications and admin monitoring as defined in the approved
-    requirements.
+-   Owner work start/finish and buyer completion confirmation.
+-   Admin machine approval and read-only booking monitoring.
+-   Payment record handling, new reviews, and notification delivery are
+    deferred and are not part of the approved MVP.
 
 ### Optional or future scope
 
@@ -563,10 +577,10 @@ not already defined in the approved PRD:
 
 1.  Capacity units and detailed availability scheduling rules.
 2.  Booking cancellation deadlines, penalties, and refund rules.
-3.  Demo payment failure/timeout handling and whether multiple demo
-    payment attempts are allowed.
+3.  Demo payment failure/timeout handling and multiple-attempt rules are
+    deferred with the payment-free MVP; no active decision is required.
 4.  Future payment gateway selection, commission, tax, settlement, and
-    owner payout rules.
+    owner payout rules remain deferred.
 5.  Supported drawing/document file types and upload size limits.
 6.  Whether buyer reviews can be edited or removed and how disputes are
     handled.

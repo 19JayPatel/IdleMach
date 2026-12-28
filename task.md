@@ -40,6 +40,36 @@ did not run a new live-browser, migration, database, or test-suite pass.
 A documentation-only review on 2026-11-25 reconciled the phase summaries;
 it did not add implementation evidence or complete any Phase 5 check.
 
+### Final MVP reconciliation (2026-12-19) — authoritative
+
+The phase-by-phase statuses recorded below are historical. The approved
+payment-free MVP is now implemented and verified in `IdleMach-Laravel/`;
+see `IdleMach-Laravel/docs/SRS.md` for the authoritative specification.
+This reconciliation supersedes older statements that call booking,
+marketplace, machine management, admin approval, or dashboards
+"not completed" or "not connected".
+
+- **Completed for the approved scope:** owner/buyer authentication and
+  role access; company, machine, image, specification, and availability
+  management; admin machine approval; public/buyer marketplace; booking
+  request with server-side validation, pricing and availability checks;
+  owner accept/reject/start/finish; buyer cancel and completion
+  confirmation; database-backed buyer/owner/admin dashboards; read-only
+  admin booking monitoring.
+- **Payment-free decision:** owner acceptance sets `confirmed` directly.
+  No payment record is created, `payment_deadline_at` stays null, and no
+  payment gateways, refunds, commissions, or payouts are implemented.
+  Legacy `accepted`/`payment_pending` values are compatibility labels
+  only and are not produced by the active workflow.
+- **Deferred / out of scope:** payment records, new reviews and
+  notifications, document-upload workflows, AI/chat/analytics, external
+  notification delivery, manual browser verification, and MySQL suites
+  (no validated isolated credentials were supplied).
+- **Final verification:** default SQLite suite 434 tests / 3001 assertions
+  passing; focused booking/dashboard suite 21 tests / 157 assertions
+  passing; PHP lint 38 files / 0 failures; Blade `view:cache` and route
+  verification successful; compiled views cleared.
+
 ### Approved business rules (preserved)
 
 These IdleMach decisions apply throughout the phases below. Do not change
@@ -52,12 +82,11 @@ or expand them without a separate approved requirement:
 - Only approved machines are publicly visible; only approved **and**
   active machines are bookable.
 - A Machine Owner cannot approve their own machine.
-- The owner accepts a booking before payment is attempted.
-- MVP payments are simulated/demo records only; no real gateway charge is
-  made.
-- A booking is confirmed only after one successful payment record is saved.
-  Multiple payment attempts may exist for a booking; failed attempts must
-  be retained, and no more than one successful payment may confirm it.
+- The MVP is payment-free: owner acceptance confirms the booking directly.
+- No payment record is created by the active booking workflow; no real
+  gateway charge is made and `payment_deadline_at` remains null.
+- Earlier payment-record rules are superseded for this MVP. Legacy
+  `accepted` and `payment_pending` values are compatibility labels only.
 - Overlapping machine bookings must be prevented with database
   transactions and appropriate locking.
 - After confirmed work completion, the buyer can review the Machine
@@ -1208,13 +1237,12 @@ pending.
 
 # Phase 7 --- Machine Owner Module
 
-**Phase 7 status: Not completed.** Owner screens exist as Blade UI with
-static sample records (`owner/*.blade.php`) and the schema/model foundation
-exists (`companies`, `machines`, `machine_images`,
-`machine_specifications`, weekly schedules/exceptions/reserved periods,
-plus Eloquent relations). There are no owner controllers, Form Requests,
-policies, file uploads, or database writes. Local JS notices explicitly
-state that no database record is modified.
+**Phase 7 status: Completed for the approved MVP scope (2026-12-19
+reconciliation).** Owner company, machine, image, specification, and
+availability management are implemented with controllers, FormRequests,
+policies, and database writes. The historical demo-only wording and
+unchecked items below are superseded by the reconciliation note at the top
+of this file and by `IdleMach-Laravel/docs/SRS.md`.
 
 ## 7.1 Company profile
 
@@ -1253,12 +1281,12 @@ availability within their permissions.
 
 # Phase 8 --- Admin Module and Machine Approval
 
-**Phase 8 status: Not completed.** All Admin Blade screens and frontend
-approval/rejection demo actions exist, but approval state is held only in
-browser-side JavaScript. `machines` has `approval_status` and
-`operational_status` columns plus approver/rejection fields; no controller,
-authorization, admin action endpoint, or database update exists, so
-approval decisions are not persisted and are not protected.
+**Phase 8 status: Completed for the approved MVP scope (2026-12-19
+reconciliation).** Admin machine approval/rejection is database-backed,
+authorized, and persisted with approver/rejecter and reason. The admin
+booking screen is a read-only monitoring view with filters and summary
+counts; it has no mutation endpoints. Payment/review/report monitoring
+items below remain out of scope.
 
 - [ ] Implement the database-backed Admin dashboard and management actions.
 - [ ] Implement user listing and management.
@@ -1291,12 +1319,11 @@ reflected in the appropriate owner and marketplace views.
 
 # Phase 9 --- Buyer Marketplace
 
-**Phase 9 status: Not completed.** Public `home`, `machines`, and
-`machine-details` Blade pages plus the buyer `explore-machines` screen are
-converted from the accepted frontend and render hardcoded sample records.
-No query, controller, or route reads machines from MySQL; search, filters,
-and empty states run only in browser JavaScript. Static listings are the
-approved prototype baseline and must not be presented as live inventory.
+**Phase 9 status: Completed for the approved MVP scope (2026-12-19
+reconciliation).** Public and buyer marketplace screens read approved
+machines from the database, with server-backed search/filtering, empty
+states, and accurate availability/booking eligibility. Only approved and
+active machines accept new booking requests.
 
 - [ ] Build the machine marketplace using database records.
 - [ ] Show every approved machine in the marketplace, including listings
@@ -1326,12 +1353,12 @@ machine and availability information.
 
 # Phase 10 --- Booking Workflow
 
-**Phase 10 status: Not completed.** Booking forms, request tables,
-accept/reject dialogs, and progress/completion controls are frontend-only
-interactions in Blade views and `public/js/script.js`. The `bookings` and
-`booking_documents` tables exist, but there is no request controller,
-server-side validation, availability calculation, file storage, status
-transition, or concurrency control.
+**Phase 10 status: Completed for the approved payment-free MVP scope
+(2026-12-19 reconciliation).** Buyer requests, owner accept/reject, buyer
+cancel, and the status model are implemented with server-side validation,
+availability recalculation, locking, pricing, and authorization. Owner
+acceptance confirms directly; no payment step exists. Document-upload
+items below remain deferred.
 
 - [ ] Build the buyer booking request form.
 - [ ] Capture the required booking date and time.
@@ -1358,13 +1385,11 @@ them without violating availability or access rules.
 
 # Phase 11 --- Payment Records and Booking Confirmation
 
-**Phase 11 status: Not completed.** The `payments` schema and static
-payment ledgers exist, but no demo payment is created, no booking is
-confirmed by a payment, and no payment status is persisted. Failed attempts
-shown in the UI are sample rows only; no failed attempt is created or
-persisted by an application payment flow. The intended model permits
-multiple attempts for one booking, retains each failed attempt, and allows
-only one successful payment record to confirm that booking.
+**Phase 11 status: Out of scope / superseded by the payment-free MVP
+(2026-12-19 reconciliation).** No demo payment is created, no booking is
+confirmed by a payment, and `payment_deadline_at` remains null. Legacy
+payment schema/screens are residue only. The checklist and scope note below
+are historical and must not be treated as active requirements.
 
 - [ ] Implement the approved initial payment-record approach.
 - [ ] Use simulated/demo payment records only; never charge real money.
@@ -1394,10 +1419,12 @@ approved sequence and remain consistent.
 
 # Phase 12 --- Work Progress, Completion, and Reviews
 
-**Phase 12 status: Not completed.** Work progress/completion and review UI
-are frontend-only. The `reviews.booking_id` unique constraint exists, but
-there is no completion endpoint, no confirmed-work check, no review
-creation logic, and no reviewer/reviewee authorization.
+**Phase 12 status: Completed for the approved work-progress scope
+(2026-12-19 reconciliation).** Owner start/finish and buyer completion
+confirmation are implemented with state guards and timestamps. “Awaiting
+Buyer Confirmation” is derived from `in_progress` + `work_completed_at` +
+null `completion_confirmed_at`. New review creation remains deferred; the
+`reviews.booking_id` unique constraint is retained schema only.
 
 - [ ] Allow authorized users to view booking progress.
 - [ ] Implement the approved transition to `in_progress`.
@@ -1449,12 +1476,13 @@ integrations unless explicitly included in the approved scope.
 
 # Phase 14 --- Security, Testing, and Release Preparation
 
-**Phase 14 status: Not completed.** PHPUnit is configured and the default
-`tests/Feature/ExampleTest.php` and `tests/Unit/ExampleTest.php` are the
-only test files; no IdleMach feature, role, workflow, or browser coverage
-exists. The earlier frontend checks recorded in Phases 2–4 are not a
-substitute for testing the Laravel application. No security, release, or
-fresh UI test pass was performed during this audit.
+**Phase 14 status: Automated verification current; manual/browser and MySQL
+checks pending (2026-12-19 reconciliation).** The default isolated SQLite
+suite passes 434 tests / 3001 assertions, including booking workflow,
+buyer/owner dashboard, authorization, and availability coverage. Focused
+booking/dashboard run: 21 tests / 157 assertions. PHP lint (38 files),
+Blade `view:cache`, and booking route verification passed; compiled views
+were cleared. MySQL suites and manual browser checks were not run.
 
 ## 14.1 Security checks
 
@@ -1544,9 +1572,8 @@ Record decisions here before implementing features that depend on them.
 - [ ] Confirm capacity units and detailed availability scheduling
       rules.
 - [ ] Define booking cancellation, rescheduling, and refund policies.
-- [ ] Define the demo payment failure/timeout user experience. Multiple
-      attempts are already allowed; failed attempts must be retained and a
-      booking may have only one successful payment record.
+- [!] Deferred with the payment-free MVP: the demo payment failure/timeout
+      user experience and multiple-attempt rules are not active requirements.
 - [ ] Select a future real payment gateway only when that phase is
       approved; define related deadlines, fees, taxes, and owner payouts.
 - [ ] Confirm supported drawing/document file types and upload limits.

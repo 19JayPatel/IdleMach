@@ -41,6 +41,30 @@ class Booking extends Model
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
 
+    public static function statusLabel(string $status): string
+    {
+        return match (strtolower(trim($status))) {
+            self::STATUS_PENDING => 'Pending',
+            self::STATUS_ACCEPTED => 'Accepted (legacy)',
+            self::STATUS_REJECTED => 'Rejected',
+            self::STATUS_PAYMENT_PENDING => 'Payment Pending (legacy)',
+            self::STATUS_CONFIRMED => 'Confirmed',
+            self::STATUS_IN_PROGRESS => $status === self::STATUS_IN_PROGRESS ? 'In Progress' : 'In Progress',
+            self::STATUS_COMPLETED => 'Completed',
+            self::STATUS_CANCELLED => 'Cancelled',
+            default => str_replace('_', ' ', ucfirst($status)),
+        };
+    }
+
+    public function displayStatusLabel(): string
+    {
+        if ($this->status === self::STATUS_IN_PROGRESS && $this->work_completed_at !== null && $this->completion_confirmed_at === null) {
+            return 'Awaiting Buyer Confirmation';
+        }
+
+        return self::statusLabel((string) $this->status);
+    }
+
     /**
      * MVP capacity policy: these statuses reserve a slot. Completed bookings
      * remain in historical conflict checks. Pending-request expiry is a Phase 6

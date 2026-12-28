@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-
 use App\Models\Booking;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -15,7 +14,7 @@ class BookingController extends Controller
         $search = trim((string) $request->query('search', ''));
         $status = (string) $request->query('status', '');
 
-        $bookings = Booking::query()
+        $bookingsQuery = Booking::query()
             ->with([
                 'machine:id,name,machine_code,company_id',
                 'machine.company:id,company_name,user_id',
@@ -30,20 +29,44 @@ class BookingController extends Controller
                         ->orWhereHas('machine', fn ($q) => $q->where('name', 'like', '%'.$search.'%')->orWhere('machine_code', 'like', '%'.$search.'%'))
                         ->orWhereHas('machine.company', fn ($q) => $q->where('company_name', 'like', '%'.$search.'%'));
                 });
-            })
-            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            });
+
+        if ($status === 'awaiting_buyer_confirmation') {
+            $bookingsQuery->where('status', Booking::STATUS_IN_PROGRESS)
+                ->whereNotNull('work_completed_at')
+                ->whereNull('completion_confirmed_at');
+        } elseif ($status === Booking::STATUS_IN_PROGRESS) {
+            $bookingsQuery->where('status', Booking::STATUS_IN_PROGRESS)
+                ->where(function ($q) {
+                    $q->whereNull('work_completed_at')->orWhereNotNull('completion_confirmed_at');
+                });
+        } elseif ($status !== '') {
+            $bookingsQuery->where('status', $status);
+        }
+
+        $bookings = $bookingsQuery
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
-        $statuses = Booking::query()->select('status')->distinct()->orderBy('status')->pluck('status');
+        $statuses = Booking::query()->select('status')->distinct()->orderBy('status')->pluck('status')->all();
+        if (! in_array(Booking::STATUS_IN_PROGRESS, $statuses, true)) {
+            // keep default list; awaiting is a derived filter option
+        }
 
         $summary = [
             'total' => Booking::query()->count(),
-            'confirmed' => Booking::query()->where('status', 'confirmed')->count(),
-            'completed' => Booking::query()->where('status', 'completed')->count(),
-            'pending' => Booking::query()->where('status', 'pending')->count(),
+            'pending' => Booking::query()->where('status', Booking::STATUS_PENDING)->count(),
+            'confirmed' => Booking::query()->whereIn('status', [Booking::STATUS_CONFIRMED, Booking::STATUS_ACCEPTED])->count(),
+            'in_progress' => Booking::query()->where('status', Booking::STATUS_IN_PROGRESS)->where(function ($q) {
+                $q->whereNull('work_completed_at')->orWhereNotNull('completion_confirmed_at');
+            })->count(),
+            'awaiting_confirmation' => Booking::query()->where('status', Booking::STATUS_IN_PROGRESS)
+                ->whereNotNull('work_completed_at')
+                ->whereNull('completion_confirmed_at')
+                ->count(),
+            'completed' => Booking::query()->where('status', Booking::STATUS_COMPLETED)->count(),
         ];
 
         return view('admin.bookings', [

@@ -120,48 +120,8 @@
             </li>
           </ul>
 
-          <p class="dashboard-nav-heading">Financial</p>
+          <p class="dashboard-nav-heading">Account</p>
           <ul class="dashboard-nav-list">
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('owner.earnings') ? 'active' : '' }}"
-                href="{{ route('owner.earnings') }}"
-                @if(request()->routeIs('owner.earnings')) aria-current="page" @endif>
-                <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
-                Earnings
-              </a>
-            </li>
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('owner.payment-history') ? 'active' : '' }}"
-                href="{{ route('owner.payment-history') }}"
-                @if(request()->routeIs('owner.payment-history')) aria-current="page" @endif>
-                <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-                Payment History
-              </a>
-            </li>
-          </ul>
-
-          <p class="dashboard-nav-heading">Other</p>
-          <ul class="dashboard-nav-list">
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('owner.reviews') ? 'active' : '' }}"
-                href="{{ route('owner.reviews') }}"
-                @if(request()->routeIs('owner.reviews')) aria-current="page" @endif>
-                <i class="fa-solid fa-star" aria-hidden="true"></i>
-                Reviews
-              </a>
-            </li>
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('owner.notifications') ? 'active' : '' }}"
-                href="{{ route('owner.notifications') }}"
-                @if(request()->routeIs('owner.notifications')) aria-current="page" @endif>
-                <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                Notifications
-              </a>
-            </li>
             <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('owner.profile') ? 'active' : '' }}"

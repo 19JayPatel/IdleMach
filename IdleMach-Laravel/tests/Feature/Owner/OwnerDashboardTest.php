@@ -158,10 +158,10 @@ class OwnerDashboardTest extends TestCase
             ->assertViewHas('activeBookableMachines', 1)
             ->assertViewHas('pendingBookingRequests', 1)
             ->assertViewHas('acceptedBookings', 1)
+            ->assertViewHas('confirmedBookings', 1)
             ->assertViewHas('ongoingWork', 1)
             ->assertViewHas('completedWork', 1)
-            ->assertViewHas('hasSuccessfulPayments', true)
-            ->assertViewHas('totalEarnings', fn ($value): bool => (float) $value === 1500.0)
+            ->assertViewHas('awaitingBuyerConfirmation', 0)
             ->assertViewHas('reviewCount', 1)
             ->assertViewHas('averageRating', fn ($value): bool => (float) $value === 4.0)
             ->assertViewHas('scheduleAvailable', false)
@@ -179,7 +179,7 @@ class OwnerDashboardTest extends TestCase
             ->assertSee('id="stat-owner-completed-bookings">1</p>', false)
             ->assertSeeText('Not available')
             ->assertSeeText('Capacity calculation is not available yet.')
-            ->assertSeeText('₹1,500.00')
+            ->assertSeeText('Accepted and confirmed (no payment required)')
             ->assertSeeText('4.0 / 5 average')
             ->assertSeeText('BK-DASH-COMPLETED')
             ->assertSeeText($completedAt->format('d M Y, h:i A'))
@@ -207,7 +207,7 @@ class OwnerDashboardTest extends TestCase
             ->assertSeeText('Fallback Owner')
             ->assertSeeText('FO')
             ->assertSeeText('No recent activity available.')
-            ->assertSeeText('No successful payment records yet.')
+            ->assertSeeText('Only completed booking reviews count.')
             ->assertSeeText('Not available');
     }
 

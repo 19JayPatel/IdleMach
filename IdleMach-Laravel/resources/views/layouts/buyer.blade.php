@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="@yield('meta_description', 'IdleMach buyer dashboard prototype for discovering sample manufacturing capacity, tracking booking requests and payments, and reviewing completed work. All records are illustrative demo data and no backend is connected.')"
+      content="@yield('meta_description', 'IdleMach buyer workspace for discovering manufacturing capacity and tracking real booking requests and completed work.')"
     >
     <meta name="theme-color" content="#0f5c6b">
     <meta name="csrf-token" content="{{ csrf_token() }}">

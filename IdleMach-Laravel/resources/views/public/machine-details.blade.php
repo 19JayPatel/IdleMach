@@ -225,7 +225,7 @@
                       <button type="submit" class="btn-im btn-im-primary" id="booking-submit-btn">
                         Submit booking request
                       </button>
-                      <p class="small text-muted mt-2 mb-0">Submitting a request does not confirm or reserve the booking until reviewed/confirmed by the workflow.</p>
+                      <p class="small text-muted mt-2 mb-0">Pending booking requests reserve the requested time slot until the owner accepts or rejects the request, or the buyer cancels it. Accepted requests are confirmed immediately without online payment.</p>
                     </div>
                   </div>
                 </form>

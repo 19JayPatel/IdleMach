@@ -13,6 +13,8 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Buyer\BookingController as BuyerBookingController;
+use App\Http\Controllers\Buyer\DashboardController as BuyerDashboardController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\MachineAvailabilityExceptionController;
 use App\Http\Controllers\MachineController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\MachineReservedPeriodController;
 use App\Http\Controllers\MachineSpecificationController;
 use App\Http\Controllers\MachineWeeklyScheduleController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\Owner\BookingRequestController as OwnerBookingRequestController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
@@ -159,19 +162,26 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
             ->whereNumber('machine')
             ->name('machines.operational-status.update');
 
-        Route::get('/booking-requests', [\App\Http\Controllers\Owner\BookingRequestController::class, 'index'])->name('booking-requests');
+        Route::get('/booking-requests', [OwnerBookingRequestController::class, 'index'])->name('booking-requests');
+        Route::get('/booking-requests/{booking}', [OwnerBookingRequestController::class, 'show'])
+            ->whereNumber('booking')
+            ->name('booking-requests.show');
+        Route::patch('/booking-requests/{booking}/accept', [OwnerBookingRequestController::class, 'accept'])
+            ->whereNumber('booking')
+            ->name('booking-requests.accept');
+        Route::patch('/booking-requests/{booking}/reject', [OwnerBookingRequestController::class, 'reject'])
+            ->whereNumber('booking')
+            ->name('booking-requests.reject');
+        Route::patch('/booking-requests/{booking}/start-work', [OwnerBookingRequestController::class, 'startWork'])
+            ->whereNumber('booking')
+            ->name('booking-requests.start-work');
+        Route::patch('/booking-requests/{booking}/finish-work', [OwnerBookingRequestController::class, 'finishWork'])
+            ->whereNumber('booking')
+            ->name('booking-requests.finish-work');
 
-        Route::get('/accepted-bookings', function () {
-            return view('owner.accepted-bookings');
-        })->name('accepted-bookings');
-
-        Route::get('/ongoing-work', function () {
-            return view('owner.ongoing-work');
-        })->name('ongoing-work');
-
-        Route::get('/completed-work', function () {
-            return view('owner.completed-work');
-        })->name('completed-work');
+        Route::get('/accepted-bookings', [OwnerBookingRequestController::class, 'accepted'])->name('accepted-bookings');
+        Route::get('/ongoing-work', [OwnerBookingRequestController::class, 'ongoing'])->name('ongoing-work');
+        Route::get('/completed-work', [OwnerBookingRequestController::class, 'completed'])->name('completed-work');
 
         Route::get('/earnings', function () {
             return view('owner.earnings');
@@ -202,35 +212,31 @@ Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
     ->prefix('buyer')
     ->name('buyer.')
     ->group(function () {
-        Route::get('/dashboard', function () {
-            return view('buyer.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', BuyerDashboardController::class)->name('dashboard');
 
         Route::get('/explore-machines', [MarketplaceController::class, 'index'])->name('explore-machines');
         Route::get('/explore-machines/{machine}', [MarketplaceController::class, 'show'])->whereNumber('machine')->name('explore-machines.show');
 
-        Route::get('/booking-requests', [\App\Http\Controllers\Buyer\BookingController::class, 'index'])->name('booking-requests');
-        Route::post('/machines/{machine}/bookings', [\App\Http\Controllers\Buyer\BookingController::class, 'store'])
+        Route::get('/booking-requests', [BuyerBookingController::class, 'index'])->name('booking-requests');
+        Route::post('/machines/{machine}/bookings', [BuyerBookingController::class, 'store'])
             ->whereNumber('machine')
             ->name('machines.bookings.store');
-        Route::post('/machines/{machine}/availability-check', [\App\Http\Controllers\Buyer\BookingController::class, 'checkAvailability'])
+        Route::post('/machines/{machine}/availability-check', [BuyerBookingController::class, 'checkAvailability'])
             ->whereNumber('machine')
             ->name('machines.availability-check');
-        Route::get('/booking-requests/{booking}', [\App\Http\Controllers\Buyer\BookingController::class, 'show'])
+        Route::get('/booking-requests/{booking}', [BuyerBookingController::class, 'show'])
             ->whereNumber('booking')
             ->name('booking-requests.show');
+        Route::patch('/booking-requests/{booking}/cancel', [BuyerBookingController::class, 'cancel'])
+            ->whereNumber('booking')
+            ->name('booking-requests.cancel');
+        Route::patch('/booking-requests/{booking}/confirm-completion', [BuyerBookingController::class, 'confirmCompletion'])
+            ->whereNumber('booking')
+            ->name('booking-requests.confirm-completion');
 
-        Route::get('/accepted-bookings', function () {
-            return view('buyer.accepted-bookings');
-        })->name('accepted-bookings');
-
-        Route::get('/ongoing-work', function () {
-            return view('buyer.ongoing-work');
-        })->name('ongoing-work');
-
-        Route::get('/completed-bookings', function () {
-            return view('buyer.completed-bookings');
-        })->name('completed-bookings');
+        Route::get('/accepted-bookings', [BuyerBookingController::class, 'accepted'])->name('accepted-bookings');
+        Route::get('/ongoing-work', [BuyerBookingController::class, 'ongoing'])->name('ongoing-work');
+        Route::get('/completed-bookings', [BuyerBookingController::class, 'completed'])->name('completed-bookings');
 
         Route::get('/payments', function () {
             return view('buyer.payments');

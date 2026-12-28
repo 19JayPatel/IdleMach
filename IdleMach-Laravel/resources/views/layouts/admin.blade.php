@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="@yield('meta_description', 'IdleMach admin dashboard prototype for monitoring users, machine approvals, bookings, payments, reviews, and platform activity. All records are illustrative demo data and no backend is connected.')"
+      content="@yield('meta_description', 'IdleMach admin workspace for monitoring real users, machine approvals, bookings, and platform activity.')"
     >
     <meta name="theme-color" content="#0f5c6b">
     <meta name="robots" content="noindex, nofollow">

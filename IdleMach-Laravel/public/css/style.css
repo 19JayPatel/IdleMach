@@ -1956,7 +1956,8 @@ textarea.form-control {
     white-space: nowrap;
 }
 
-.marketplace-pagination .pagination {
+.marketplace-pagination .pagination,
+.booking-pagination .pagination {
     flex-wrap: wrap;
     gap: 0.25rem;
     margin-bottom: 0;
@@ -6355,48 +6356,21 @@ button.dashboard-nav-link {
     }
 }
 
-/* Explicit column widths keep booking data on one or two lines. Tables that
-   are wider than the content area still scroll inside .table-responsive. */
+/* Explicit booking columns align each heading with its data. The table is
+   still allowed to scroll inside .table-responsive on narrower viewports. */
 .table-buyer-bookings {
-    min-width: 1425px;
+    min-width: 1080px;
     table-layout: fixed;
 }
 
-.table-buyer-bookings col:nth-child(1) {
-    width: 170px;
-}
-
-.table-buyer-bookings col:nth-child(2) {
-    width: 210px;
-}
-
-.table-buyer-bookings col:nth-child(3) {
-    width: 180px;
-}
-
-.table-buyer-bookings col:nth-child(4) {
-    width: 125px;
-}
-
-.table-buyer-bookings col:nth-child(5) {
-    width: 105px;
-}
-
-.table-buyer-bookings col:nth-child(6) {
-    width: 170px;
-}
-
-.table-buyer-bookings col:nth-child(7) {
-    width: 155px;
-}
-
-.table-buyer-bookings col:nth-child(8) {
-    width: 150px;
-}
-
-.table-buyer-bookings col:nth-child(9) {
-    width: 160px;
-}
+.table-buyer-bookings .col-booking-id { width: 145px; }
+.table-buyer-bookings .col-machine { width: 215px; }
+.table-buyer-bookings .col-owner { width: 155px; }
+.table-buyer-bookings .col-date { width: 105px; }
+.table-buyer-bookings .col-hours { width: 85px; }
+.table-buyer-bookings .col-amount { width: 140px; }
+.table-buyer-bookings .col-status { width: 145px; }
+.table-buyer-bookings .col-actions { width: 110px; }
 
 .table-buyer-payments {
     min-width: 820px;
@@ -6472,6 +6446,29 @@ button.dashboard-nav-link {
 .table-buyer-bookings .table-actions {
     flex-wrap: wrap;
     justify-content: flex-start;
+}
+
+/* Keep long machine, owner and booking-id values inside their own cells. */
+.table-buyer-bookings .machine-name-cell,
+.table-buyer-bookings .machine-name-cell > div {
+    min-width: 0;
+}
+
+.table-buyer-bookings .table-cell-title,
+.table-buyer-bookings .table-cell-owner,
+.table-buyer-bookings .table-cell-id {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.table-buyer-bookings .table-cell-owner {
+    display: block;
+}
+
+.table-buyer-bookings .status-badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* Two long header labels do not fit their data-sized columns on one line;

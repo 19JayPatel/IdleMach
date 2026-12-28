@@ -43,4 +43,52 @@ class BookingPolicy
     {
         return $user->isActive() && $user->isBuyer();
     }
+
+    public function accept(User $user, Booking $booking): bool
+    {
+        return $this->ownerOwnsBooking($user, $booking);
+    }
+
+    public function reject(User $user, Booking $booking): bool
+    {
+        return $this->ownerOwnsBooking($user, $booking);
+    }
+
+    public function startWork(User $user, Booking $booking): bool
+    {
+        return $this->ownerOwnsBooking($user, $booking);
+    }
+
+    public function finishWork(User $user, Booking $booking): bool
+    {
+        return $this->ownerOwnsBooking($user, $booking);
+    }
+
+    public function confirmCompletion(User $user, Booking $booking): bool
+    {
+        return $user->isActive() && $user->isBuyer() && (int) $booking->buyer_id === (int) $user->getKey();
+    }
+
+    public function cancel(User $user, Booking $booking): bool
+    {
+        return $user->isActive() && $user->isBuyer() && (int) $booking->buyer_id === (int) $user->getKey();
+    }
+
+    private function ownerOwnsBooking(User $user, Booking $booking): bool
+    {
+        if (! $user->isActive() || ! $user->isOwner()) {
+            return false;
+        }
+
+        $companyId = $user->company()->value('id');
+        if ($companyId === null) {
+            return false;
+        }
+
+        if ($booking->relationLoaded('machine')) {
+            return (int) $booking->machine->company_id === (int) $companyId;
+        }
+
+        return $booking->machine()->where('company_id', $companyId)->exists();
+    }
 }

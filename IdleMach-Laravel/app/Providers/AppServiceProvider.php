@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Booking;
 use App\Policies\BookingPolicy;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The application ships Bootstrap 5 and no Tailwind stylesheet. Laravel's
+        // default Tailwind pagination renders unstyled, oversized SVGs here, so
+        // use the Bootstrap 5 template already used by the marketplace lists.
+        Paginator::useBootstrapFive();
+
         Gate::policy(Booking::class, BookingPolicy::class);
         View::composer(['components.owner.sidebar', 'components.owner.header'], function ($view): void {
             $user = Auth::user();
@@ -54,6 +60,34 @@ class AppServiceProvider extends ServiceProvider
                 'ownerName' => $ownerName,
                 'ownerInitials' => $initials !== '' ? $initials : 'OW',
                 'ownerPendingBookingRequestsCount' => $pendingBookingRequests,
+            ]);
+        });
+
+        View::composer(['components.buyer.sidebar', 'components.buyer.header'], function ($view): void {
+            $user = Auth::user();
+            $pendingBookingRequests = 0;
+
+            if ($user && $user->isBuyer()) {
+                $pendingBookingRequests = Booking::query()
+                    ->where('buyer_id', $user->getKey())
+                    ->where('status', Booking::STATUS_PENDING)
+                    ->count();
+            }
+
+            $buyerName = $user?->name ?: 'Buyer';
+            $initials = Str::of($buyerName)
+                ->replaceMatches('/[^A-Za-z0-9 ]+/', ' ')
+                ->trim()
+                ->explode(' ')
+                ->filter()
+                ->take(2)
+                ->map(fn ($part) => Str::upper(Str::substr($part, 0, 1)))
+                ->implode('');
+
+            $view->with([
+                'buyerName' => $buyerName,
+                'buyerInitials' => $initials !== '' ? $initials : 'BU',
+                'buyerPendingBookingRequestsCount' => $pendingBookingRequests,
             ]);
         });
     }

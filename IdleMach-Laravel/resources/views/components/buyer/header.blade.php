@@ -52,10 +52,9 @@
               data-bs-toggle="offcanvas"
               data-bs-target="#notifications-offcanvas"
               aria-controls="notifications-offcanvas"
-              aria-label="Open notifications (3 unread)"
+              aria-label="Open notifications"
             >
               <i class="fa-regular fa-bell" aria-hidden="true"></i>
-              <span class="topbar-badge-dot" aria-hidden="true"></span>
             </button>
 
             <div class="dropdown">
@@ -65,8 +64,8 @@
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
               >
-                <span class="topbar-avatar-small" aria-hidden="true">AA</span>
-                <span class="d-none d-md-inline">Apex Auto Components</span>
+                <span class="topbar-avatar-small" aria-hidden="true">{{ $buyerInitials ?? 'BU' }}</span>
+                <span class="d-none d-md-inline">{{ $buyerName ?? 'Buyer' }}</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li>
@@ -74,7 +73,7 @@
                 </li>
                 <li>
                   <span class="dropdown-item-text small text-muted"
-                    >Apex Auto Components &middot; Buyer</span
+                    >{{ $buyerName ?? 'Buyer' }} &middot; Buyer</span
                   >
                 </li>
                 <li><hr class="dropdown-divider" /></li>
@@ -91,12 +90,6 @@
                   <a class="dropdown-item" href="{{ route('buyer.booking-requests') }}">
                     <i class="fa-solid fa-inbox me-2" aria-hidden="true"></i>
                     My bookings
-                  </a>
-                </li>
-                <li>
-                  <a class="dropdown-item" href="{{ route('buyer.payments') }}">
-                    <i class="fa-solid fa-receipt me-2" aria-hidden="true"></i>
-                    Payments and history
                   </a>
                 </li>
                 <li>

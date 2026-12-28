@@ -59,10 +59,12 @@
                 @if(request()->routeIs('buyer.booking-requests')) aria-current="page" @endif>
                 <i class="fa-solid fa-inbox" aria-hidden="true"></i>
                 Booking Requests
-                <span
-                  class="dashboard-nav-badge"
-                  id="sidebar-buyer-requests-badge"
-                  aria-label="1 pending request">1</span>
+                @if (($buyerPendingBookingRequestsCount ?? 0) > 0)
+                  <span
+                    class="dashboard-nav-badge"
+                    id="sidebar-buyer-requests-badge"
+                    aria-label="{{ $buyerPendingBookingRequestsCount }} pending request{{ $buyerPendingBookingRequestsCount === 1 ? '' : 's' }}">{{ $buyerPendingBookingRequestsCount }}</span>
+                @endif
               </a>
             </li>
             <li class="dashboard-nav-item">
@@ -94,43 +96,8 @@
             </li>
           </ul>
 
-          <p class="dashboard-nav-heading">Financial</p>
+          <p class="dashboard-nav-heading">Account</p>
           <ul class="dashboard-nav-list">
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('buyer.payments') ? 'active' : '' }}"
-                href="{{ route('buyer.payments') }}"
-                @if(request()->routeIs('buyer.payments')) aria-current="page" @endif>
-                <i class="fa-solid fa-receipt" aria-hidden="true"></i>
-                Payments and History
-              </a>
-            </li>
-          </ul>
-
-          <p class="dashboard-nav-heading">Feedback</p>
-          <ul class="dashboard-nav-list">
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('buyer.reviews') ? 'active' : '' }}"
-                href="{{ route('buyer.reviews') }}"
-                @if(request()->routeIs('buyer.reviews')) aria-current="page" @endif>
-                <i class="fa-solid fa-star" aria-hidden="true"></i>
-                My Reviews
-              </a>
-            </li>
-          </ul>
-
-          <p class="dashboard-nav-heading">Other</p>
-          <ul class="dashboard-nav-list">
-            <li class="dashboard-nav-item">
-              <a
-                class="dashboard-nav-link {{ request()->routeIs('buyer.notifications') ? 'active' : '' }}"
-                href="{{ route('buyer.notifications') }}"
-                @if(request()->routeIs('buyer.notifications')) aria-current="page" @endif>
-                <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                Notifications
-              </a>
-            </li>
             <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('buyer.profile') ? 'active' : '' }}"
@@ -145,9 +112,9 @@
 
         <div class="dashboard-sidebar-footer">
           <div class="dashboard-user-card">
-            <span class="dashboard-user-avatar" aria-hidden="true">AA</span>
+            <span class="dashboard-user-avatar" aria-hidden="true">{{ $buyerInitials ?? 'BU' }}</span>
             <div class="dashboard-user-info">
-              <p class="dashboard-user-name">Apex Auto Components</p>
+              <p class="dashboard-user-name">{{ $buyerName ?? 'Buyer' }}</p>
               <p class="dashboard-user-role">Buyer</p>
             </div>
           </div>

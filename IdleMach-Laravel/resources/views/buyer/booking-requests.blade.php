@@ -37,11 +37,23 @@
       </div>
     </div>
     <div class="dashboard-card-body">
+      @php
+        $statusCards = [
+          ['label' => 'All requests', 'count' => $bookings->total()],
+          ['label' => 'Pending', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_PENDING] ?? 0)],
+          ['label' => 'Confirmed (incl. legacy)', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_CONFIRMED] ?? 0) + (int) ($statusCounts[\App\Models\Booking::STATUS_ACCEPTED] ?? 0)],
+          ['label' => 'In progress', 'count' => $activeInProgressCount],
+          ['label' => 'Awaiting Buyer Confirmation', 'count' => $awaitingConfirmationCount],
+          ['label' => 'Completed', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_COMPLETED] ?? 0)],
+          ['label' => 'Rejected', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_REJECTED] ?? 0)],
+          ['label' => 'Cancelled', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_CANCELLED] ?? 0)],
+        ];
+      @endphp
       <div class="buyer-status-grid" aria-label="Booking status summary">
-        @foreach (['all' => $bookings->total(), 'pending' => ($statusCounts['pending'] ?? 0), 'accepted' => ($statusCounts['accepted'] ?? 0), 'payment_pending' => ($statusCounts['payment_pending'] ?? 0), 'confirmed' => ($statusCounts['confirmed'] ?? 0), 'in_progress' => ($statusCounts['in_progress'] ?? 0), 'completed' => ($statusCounts['completed'] ?? 0), 'rejected' => ($statusCounts['rejected'] ?? 0), 'cancelled' => ($statusCounts['cancelled'] ?? 0)] as $status => $count)
-          <div class="buyer-status-filter" aria-label="{{ str_replace('_', ' ', ucfirst($status)) }} count">
-            <span>{{ $status === 'all' ? 'All requests' : str_replace('_', ' ', ucfirst($status)) }}</span>
-            <strong>{{ $count }}</strong>
+        @foreach ($statusCards as $card)
+          <div class="buyer-status-filter" aria-label="{{ $card['label'] }} count">
+            <span>{{ $card['label'] }}</span>
+            <strong>{{ $card['count'] }}</strong>
           </div>
         @endforeach
       </div>
@@ -56,6 +68,16 @@
       @else
         <div class="table-responsive" tabindex="0" role="region" aria-label="Buyer booking requests table">
           <table class="im-table table-buyer-bookings">
+            <colgroup>
+              <col class="col-booking-id">
+              <col class="col-machine">
+              <col class="col-owner">
+              <col class="col-date">
+              <col class="col-hours">
+              <col class="col-amount">
+              <col class="col-status">
+              <col class="col-actions">
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col">Booking ID</th>
@@ -73,22 +95,20 @@
                 @php
                   $machine = $booking->machine;
                   $image = $machine?->images?->first()?->url();
-                  $status = (string) $booking->status;
-                  $badgeClass = match ($status) {
-                    'pending' => 'status-pending',
-                    'accepted' => 'status-accepted',
-                    'payment_pending' => 'status-payment-pending',
-                    'confirmed' => 'status-confirmed',
-                    'in_progress' => 'status-in-progress',
-                    'completed' => 'status-completed',
-                    'rejected' => 'status-rejected',
-                    'cancelled' => 'status-cancelled',
+                  $display = $booking->displayStatusLabel();
+                  $badgeClass = match ($display) {
+                    'Completed', 'Confirmed' => 'status-confirmed',
+                    'Awaiting Buyer Confirmation' => 'status-payment-pending',
+                    'Rejected' => 'status-rejected',
+                    'Cancelled' => 'status-cancelled',
+                    'In Progress' => 'status-in-progress',
                     default => 'status-pending',
                   };
-                  $icon = match ($status) {
-                    'accepted', 'confirmed', 'completed' => 'fa-circle-check',
-                    'rejected', 'cancelled' => 'fa-circle-xmark',
-                    'in_progress' => 'fa-screwdriver-wrench',
+                  $icon = match ($display) {
+                    'Completed', 'Confirmed' => 'fa-circle-check',
+                    'Awaiting Buyer Confirmation' => 'fa-clipboard-check',
+                    'Rejected', 'Cancelled' => 'fa-circle-xmark',
+                    'In Progress' => 'fa-screwdriver-wrench',
                     default => 'fa-clock',
                   };
                 @endphp
@@ -111,7 +131,7 @@
                     </div>
                   </td>
                   <td>
-                    {{ $machine?->company?->company_name ?? '—' }}
+                    <span class="table-cell-owner">{{ $machine?->company?->company_name ?? 'Company unavailable' }}</span>
                     @if ($machine?->company?->city)
                       <span class="d-block table-cell-subtext">{{ $machine->company->city }}</span>
                     @endif
@@ -119,13 +139,13 @@
                   <td>{{ $booking->required_date?->format('d M Y') }}</td>
                   <td>{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hours</td>
                   <td>
-                    ₹{{ number_format((float) $booking->total_amount, 2) }}
-                    <span class="d-block table-cell-subtext">{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hrs × ₹{{ number_format((float) $booking->hourly_rate, 2) }}</span>
+                    Rs. {{ number_format((float) $booking->total_amount, 2) }}
+                    <span class="d-block table-cell-subtext">{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hrs × Rs. {{ number_format((float) $booking->hourly_rate, 2) }}</span>
                   </td>
                   <td>
                     <span class="status-badge {{ $badgeClass }}">
                       <i class="fa-solid {{ $icon }}" aria-hidden="true"></i>
-                      {{ str_replace('_', ' ', ucfirst($status)) }}
+                      {{ $display }}
                     </span>
                   </td>
                   <td>
@@ -142,13 +162,13 @@
           </table>
         </div>
 
-        <div class="mt-3">
-          {{ $bookings->links() }}
+        <div class="booking-pagination mt-3">
+          {{ $bookings->onEachSide(1)->links('pagination::bootstrap-5') }}
         </div>
       @endif
 
       <p class="small text-muted mt-3 mb-0">
-        Status is assigned and updated by the system workflow. Submitting a request does not confirm payment or reserve work until the booking is accepted/confirmed.
+        Status is updated by the system workflow. Pending booking requests reserve the requested time slot until the owner accepts or rejects the request, or the buyer cancels it. Accepted requests are confirmed immediately without online payment.
       </p>
     </div>
   </section>

@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin')
+@extends('layouts.admin')
 
 @section('title', 'Admin Dashboard | IdleMach')
 
@@ -10,7 +10,7 @@
       <p class="eyebrow">Platform administration</p>
       <h1 class="dashboard-title">Admin Dashboard</h1>
       <p class="dashboard-subtitle">
-        Live overview of users, machines, approvals, bookings, payments, and reviews from the database.
+        Live overview of users, machines, approvals, and bookings from the database.
       </p>
     </div>
     <div class="dashboard-header-actions">
@@ -102,23 +102,6 @@
         <p class="stat-card-meta">Platform booking records</p>
       </a>
 
-      <a class="stat-card text-decoration-none" href="{{ route('admin.payments') }}">
-        <div class="stat-card-head">
-          <p class="stat-card-label">Successful Payments</p>
-          <span class="stat-card-icon stat-icon-payments"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></span>
-        </div>
-        <p class="stat-card-value">&#8377;{{ number_format((float) $successfulPaymentTotal, 2) }}</p>
-        <p class="stat-card-meta">{{ number_format($successfulPaymentCount) }} successful records (demo/simulated flow)</p>
-      </a>
-
-      <a class="stat-card text-decoration-none" href="{{ route('admin.reviews') }}">
-        <div class="stat-card-head">
-          <p class="stat-card-label">Total Reviews</p>
-          <span class="stat-card-icon stat-icon-users"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
-        </div>
-        <p class="stat-card-value">{{ number_format($totalReviews) }}</p>
-        <p class="stat-card-meta">Submitted platform reviews</p>
-      </a>
     </div>
   </section>
 
@@ -168,20 +151,6 @@
                 </div>
               </li>
             @endforeach
-
-            @foreach ($recentPayments->take(2) as $payment)
-              <li class="activity-feed-item">
-                <span class="activity-feed-icon activity-icon-info" aria-hidden="true"><i class="fa-solid fa-credit-card"></i></span>
-                <div class="activity-feed-body">
-                  <p class="activity-feed-text">
-                    Payment <strong>{{ $payment->payment_reference }}</strong>
-                    @if($payment->booking) for {{ $payment->booking->booking_number }} @endif
-                    marked <strong>{{ ucfirst((string) $payment->status) }}</strong>.
-                  </p>
-                  <p class="activity-feed-meta">{{ ($payment->paid_at ?? $payment->created_at)?->format('d M Y, h:i A') ?? '—' }}</p>
-                </div>
-              </li>
-            @endforeach
           </ol>
         </div>
         <div class="dashboard-card-footer">
@@ -221,14 +190,6 @@
               <span class="shortcut-info">
                 <span class="shortcut-title d-block">Booking Management</span>
                 <span class="shortcut-meta d-block">{{ number_format($totalBookings) }} records</span>
-              </span>
-              <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
-            </a>
-            <a class="shortcut-tile" href="{{ route('admin.payments') }}">
-              <span class="shortcut-icon"><i class="fa-solid fa-credit-card" aria-hidden="true"></i></span>
-              <span class="shortcut-info">
-                <span class="shortcut-title d-block">Payment Management</span>
-                <span class="shortcut-meta d-block">{{ number_format($successfulPaymentCount) }} successful</span>
               </span>
               <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
             </a>

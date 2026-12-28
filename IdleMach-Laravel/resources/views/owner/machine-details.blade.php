@@ -133,21 +133,21 @@
                 <dd class="col-sm-8">{{ $machine->machine_code }}</dd>
 
                 <dt class="col-sm-4">Company</dt>
-                <dd class="col-sm-8">{{ $machine->company?->company_name ?: '�?"' }}</dd>
+                <dd class="col-sm-8">{{ $machine->company?->company_name ?: '-' }}</dd>
 
                 <dt class="col-sm-4">Machine type</dt>
                 <dd class="col-sm-8">{{ $machine->machine_type }}</dd>
 
                 <dt class="col-sm-4">Brand / model</dt>
                 <dd class="col-sm-8">
-                  {{ $machine->brand ?: '�?"' }} {{ $machine->model ? '('.$machine->model.')' : '' }}
+                  {{ $machine->brand ?: '-' }} {{ $machine->model ? '('.$machine->model.')' : '' }}
                 </dd>
 
                 <dt class="col-sm-4">Description</dt>
                 <dd class="col-sm-8">{{ $machine->description }}</dd>
 
                 <dt class="col-sm-4">Address</dt>
-                <dd class="col-sm-8">{{ $machine->address ?: '�?"' }}</dd>
+                <dd class="col-sm-8">{{ $machine->address ?: '-' }}</dd>
 
                 <dt class="col-sm-4">City</dt>
                 <dd class="col-sm-8">{{ $machine->city }}</dd>

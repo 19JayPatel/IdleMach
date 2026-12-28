@@ -119,6 +119,11 @@
                       <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('buyer.booking-requests.show', $booking) }}">
                         <i class="fa-solid fa-eye" aria-hidden="true"></i> View details
                       </a>
+                      @if ($booking->review)
+                        <span class="small text-muted">Reviewed</span>
+                      @else
+                        <a class="btn-im btn-im-primary btn-im-sm" href="{{ route('buyer.booking-requests.show', $booking) }}#booking-review">Write review</a>
+                      @endif
                     </div>
                   </td>
                 </tr>

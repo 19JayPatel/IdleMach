@@ -7,6 +7,7 @@
       request()->routeIs('admin.bookings') => 'Booking Management',
       request()->routeIs('admin.payments') => 'Payment Management',
       request()->routeIs('admin.reviews') => 'Review Management',
+      request()->routeIs('admin.notifications') => 'Notifications',
       request()->routeIs('admin.reports') => 'Reports and Activity',
       request()->routeIs('admin.business-rules') => 'Business Rules',
       request()->routeIs('admin.profile') => 'Profile Management',
@@ -44,17 +45,13 @@
               View marketplace
             </a>
 
-            <button
-              class="topbar-btn"
-              type="button"
-              data-bs-toggle="offcanvas"
-              data-bs-target="#notifications-offcanvas"
-              aria-controls="notifications-offcanvas"
-              aria-label="Open notifications (3 unread)"
-            >
+            <a class="topbar-btn" href="{{ route('admin.notifications') }}"
+               aria-label="Open notifications ({{ $unreadNotificationCount ?? 0 }} unread)">
               <i class="fa-regular fa-bell" aria-hidden="true"></i>
-              <span class="topbar-badge-dot" aria-hidden="true"></span>
-            </button>
+              @if (($unreadNotificationCount ?? 0) > 0)
+                <span class="topbar-badge-dot" aria-hidden="true"></span>
+              @endif
+            </a>
 
             <div class="dropdown">
               <button

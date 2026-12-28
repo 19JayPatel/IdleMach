@@ -166,4 +166,14 @@
       <p class="small text-muted mt-3 mb-0">Estimated amount shown is the booking request snapshot. No payment is collected or required in this workflow.</p>
     </div>
   </section>
+  @include('shared.booking-documents', ['role' => 'owner'])
+  @if ($status === \App\Models\Booking::STATUS_COMPLETED && $booking->review)
+    <section class="dashboard-card mt-4">
+      <div class="dashboard-card-header"><h2 class="dashboard-card-title">Buyer review</h2></div>
+      <div class="dashboard-card-body">
+        <p class="fw-semibold">Rating: {{ $booking->review->rating }} / 5</p>
+        <p class="text-break mb-0">{{ $booking->review->comment ?: 'No written comment.' }}</p>
+      </div>
+    </section>
+  @endif
 @endsection

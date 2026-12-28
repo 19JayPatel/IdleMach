@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-
 use App\Http\Requests\Admin\ApproveMachineRequest;
 use App\Http\Requests\Admin\RejectMachineRequest;
 use App\Models\Machine;
+use App\Notifications\MachineApprovalActivity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,6 +88,7 @@ class MachineApprovalController extends Controller
                 'rejection_reason' => null,
                 // Operational status intentionally unchanged.
             ])->save();
+            $locked->company->user->notify(new MachineApprovalActivity($locked, 'Your machine listing was approved.'));
         });
 
         return redirect()
@@ -121,6 +122,7 @@ class MachineApprovalController extends Controller
                 'approved_at' => null,
                 // Operational status intentionally unchanged.
             ])->save();
+            $locked->company->user->notify(new MachineApprovalActivity($locked, 'Your machine listing was rejected. View the reason in machine details.'));
         });
 
         return redirect()

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\RejectBookingRequest;
 use App\Models\Booking;
+use App\Models\Machine;
 use App\Models\User;
+use App\Notifications\BookingActivity;
 use App\Services\BookingAvailabilityService;
 use App\Services\BookingEligibilityService;
 use App\Support\BookingTime;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +92,8 @@ class BookingRequestController extends Controller
             'machine.company:id,company_name,city,user_id',
             'machine.company.user:id,name,email',
             'buyer:id,name,email',
+            'documents',
+            'review',
         ]);
 
         return view('owner.booking-request-show', [
@@ -109,7 +114,7 @@ class BookingRequestController extends Controller
                     throw ValidationException::withMessages(['booking' => 'This booking cannot be accepted because the machine is unavailable.']);
                 }
 
-                $machine = \App\Models\Machine::query()->whereKey($machineId)->lockForUpdate()->firstOrFail();
+                $machine = Machine::query()->whereKey($machineId)->lockForUpdate()->firstOrFail();
                 $machine->loadMissing('company.user');
 
                 /** @var Booking $locked */
@@ -161,6 +166,7 @@ class BookingRequestController extends Controller
                 $locked->cancelled_by = null;
                 $locked->cancellation_reason = null;
                 $locked->save();
+                $buyer->notify(new BookingActivity($locked, 'The owner accepted and confirmed your booking.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -194,6 +200,7 @@ class BookingRequestController extends Controller
                 $locked->cancelled_by = $owner->getKey();
                 $locked->cancellation_reason = (string) $request->validated('rejection_reason');
                 $locked->save();
+                $locked->buyer->notify(new BookingActivity($locked, 'The owner rejected your booking request.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -228,6 +235,7 @@ class BookingRequestController extends Controller
             $locked->status = Booking::STATUS_IN_PROGRESS;
             $locked->work_started_at = now();
             $locked->save();
+            $locked->buyer->notify(new BookingActivity($locked, 'The owner started work.'));
         }, 3);
 
         return back()->with('booking_status', 'Work started.');
@@ -253,6 +261,7 @@ class BookingRequestController extends Controller
 
             $locked->work_completed_at = now();
             $locked->save();
+            $locked->buyer->notify(new BookingActivity($locked, 'The owner finished work. Please confirm completion.'));
         }, 3);
 
         return back()->with('booking_status', 'Work marked as finished. Waiting for buyer confirmation.');
@@ -293,7 +302,7 @@ class BookingRequestController extends Controller
      */
     private function handleConcurrency(QueryException|\PDOException $e): never
     {
-        if ((new \Illuminate\Database\ConcurrencyErrorDetector())->causedByConcurrencyError($e)) {
+        if ((new ConcurrencyErrorDetector)->causedByConcurrencyError($e)) {
             report($e);
 
             throw ValidationException::withMessages([

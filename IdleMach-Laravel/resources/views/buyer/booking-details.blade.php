@@ -138,4 +138,40 @@
 
     </div>
   </section>
+  @include('shared.booking-documents', ['role' => 'buyer'])
+
+  @if ($status === \App\Models\Booking::STATUS_COMPLETED)
+    <section class="dashboard-card mt-4" id="booking-review" aria-labelledby="booking-review-heading">
+      <div class="dashboard-card-header">
+        <h2 class="dashboard-card-title" id="booking-review-heading"><i class="fa-solid fa-star" aria-hidden="true"></i> Review</h2>
+      </div>
+      <div class="dashboard-card-body">
+        @if ($booking->review)
+          <p class="fw-semibold">Your submitted rating: {{ $booking->review->rating }} / 5</p>
+          <p class="text-break mb-0">{{ $booking->review->comment ?: 'No written comment.' }}</p>
+        @else
+          <form method="POST" action="{{ route('buyer.booking-requests.review.store', $booking) }}">
+            @csrf
+            <div class="mb-3">
+              <label class="form-label" for="rating">Overall rating</label>
+              <select class="form-select @error('rating') is-invalid @enderror" name="rating" id="rating" required>
+                <option value="">Select a rating</option>
+                @for ($rating = 5; $rating >= 1; $rating--)
+                  <option value="{{ $rating }}" @selected((string) old('rating') === (string) $rating)>{{ $rating }} / 5</option>
+                @endfor
+              </select>
+              @error('rating')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="comment">Comment (optional)</label>
+              <textarea class="form-control @error('comment') is-invalid @enderror" name="comment" id="comment" maxlength="2000" rows="4">{{ old('comment') }}</textarea>
+              @error('comment')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <p class="small text-muted">Your rating and comment may appear publicly on the machine listing. Reviews cannot be edited after submission.</p>
+            <button type="submit" class="btn-im btn-im-primary">Submit review</button>
+          </form>
+        @endif
+      </div>
+    </section>
+  @endif
 @endsection

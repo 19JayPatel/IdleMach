@@ -123,6 +123,20 @@
           <p class="dashboard-nav-heading">Account</p>
           <ul class="dashboard-nav-list">
             <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('owner.notifications') ? 'active' : '' }}"
+                 href="{{ route('owner.notifications') }}" @if(request()->routeIs('owner.notifications')) aria-current="page" @endif>
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                Notifications
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('owner.reviews') ? 'active' : '' }}"
+                 href="{{ route('owner.reviews') }}" @if(request()->routeIs('owner.reviews')) aria-current="page" @endif>
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                Reviews
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('owner.profile') ? 'active' : '' }}"
                 href="{{ route('owner.profile') }}"

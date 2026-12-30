@@ -171,7 +171,7 @@
               <a class="btn-im btn-im-primary" href="{{ route('login') }}">Log in</a>
             @else
               @if (auth()->user()->isBuyer() && auth()->user()->isActive())
-                <form method="POST" action="{{ route('buyer.machines.bookings.store', $machine) }}" id="booking-request-form" novalidate>
+                <form method="POST" action="{{ route('buyer.machines.bookings.store', $machine) }}" id="booking-request-form" enctype="multipart/form-data" novalidate>
                   @csrf
                   <div class="row g-3">
                     <div class="col-12">
@@ -220,6 +220,15 @@
                       <label class="form-label" for="special_requirements">Special requirements (optional)</label>
                       <textarea class="form-control @error('special_requirements') is-invalid @enderror" id="special_requirements" name="special_requirements" rows="3" maxlength="5000">{{ old('special_requirements') }}</textarea>
                       @error('special_requirements')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="documents">Drawings or work documents (optional)</label>
+                      <input class="form-control @if($errors->has('documents') || $errors->has('documents.*')) is-invalid @endif" type="file" id="documents" name="documents[]" multiple accept=".pdf,.jpg,.jpeg,.png" aria-describedby="documents-help">
+                      <p class="small text-muted mb-0" id="documents-help">Up to 3 PDF, JPG, JPEG or PNG files, 5 MB each. Private to you and the machine owner. Select files again if the form is rejected.</p>
+                      @error('documents')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                      @foreach ($errors->get('documents.*') as $messages)
+                        @foreach ($messages as $message)<div class="invalid-feedback d-block">{{ $message }}</div>@endforeach
+                      @endforeach
                     </div>
                     <div class="col-12">
                       <button type="submit" class="btn-im btn-im-primary" id="booking-submit-btn">

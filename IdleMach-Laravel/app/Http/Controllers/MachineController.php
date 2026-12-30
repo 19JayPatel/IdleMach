@@ -8,16 +8,16 @@ use App\Models\Company;
 use App\Models\Machine;
 use App\Models\MachineImage;
 use App\Models\User;
+use App\Notifications\MachineApprovalActivity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class MachineController extends Controller
@@ -76,7 +76,7 @@ class MachineController extends Controller
         $company = $this->ownedCompany($request);
         $validated = $request->validated();
 
-        /** @var list<\Illuminate\Http\UploadedFile> $imageFiles */
+        /** @var list<UploadedFile> $imageFiles */
         $imageFiles = $request->file('images', []);
         $createdPaths = [];
         $machine = null;
@@ -112,6 +112,9 @@ class MachineController extends Controller
                     MachineImage::createFor($machine, $path, $sortOrder++, ! $hasPrimary);
                     $hasPrimary = true;
                 }
+
+                User::query()->where('role', User::ROLE_ADMIN)->where('status', User::STATUS_ACTIVE)
+                    ->eachById(fn (User $admin) => $admin->notify(new MachineApprovalActivity($machine, 'A machine listing is awaiting approval.')));
             });
         } catch (Throwable $exception) {
             if ($machine instanceof Machine) {

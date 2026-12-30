@@ -50,16 +50,13 @@
               View marketplace
             </a>
 
-            <button
-              class="topbar-btn"
-              type="button"
-              data-bs-toggle="offcanvas"
-              data-bs-target="#notifications-offcanvas"
-              aria-controls="notifications-offcanvas"
-              aria-label="Open notifications"
-            >
+            <a class="topbar-btn" href="{{ route('owner.notifications') }}"
+               aria-label="Open notifications ({{ $unreadNotificationCount ?? 0 }} unread)">
               <i class="fa-regular fa-bell" aria-hidden="true"></i>
-            </button>
+              @if (($unreadNotificationCount ?? 0) > 0)
+                <span class="topbar-badge-dot" aria-hidden="true"></span>
+              @endif
+            </a>
 
             <div class="dropdown">
               <button

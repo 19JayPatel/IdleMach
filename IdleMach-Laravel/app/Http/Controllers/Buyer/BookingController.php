@@ -10,10 +10,13 @@ use App\Http\Requests\Buyer\StoreBookingRequest;
 use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\User;
+use App\Notifications\BookingActivity;
 use App\Services\BookingAvailabilityService;
+use App\Services\BookingDocumentStorage;
 use App\Services\BookingEligibilityService;
 use App\Services\BookingPricingService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +32,7 @@ class BookingController extends Controller
         private readonly BookingEligibilityService $eligibility,
         private readonly BookingAvailabilityService $availability,
         private readonly BookingPricingService $pricing,
+        private readonly BookingDocumentStorage $documentStorage,
     ) {}
 
     public function index(Request $request): View
@@ -139,6 +143,7 @@ class BookingController extends Controller
             ->where('buyer_id', $user->getKey())
             ->where('status', Booking::STATUS_COMPLETED)
             ->with([
+                'review',
                 'machine:id,name,machine_type,company_id,hourly_rate',
                 'machine.company:id,company_name,city',
                 'machine.images' => fn ($q) => $q->ordered(),
@@ -159,6 +164,7 @@ class BookingController extends Controller
             'machine.company',
             'machine.images' => fn ($q) => $q->ordered(),
             'documents',
+            'review',
         ]);
 
         return view('buyer.booking-details', [
@@ -211,9 +217,16 @@ class BookingController extends Controller
         /** @var User $buyer */
         $buyer = $request->user();
         $validated = $request->validated();
+        $documents = $request->file('documents') ?? [];
+        $paths = [];
+        $committed = false;
 
         try {
-            $booking = DB::transaction(function () use ($buyer, $machine, $validated): Booking {
+            foreach ($documents as $index => $document) {
+                $paths[$index] = $this->documentStorage->stage($document);
+            }
+
+            $booking = DB::transaction(function () use ($buyer, $machine, $validated, $documents, $paths): Booking {
                 $lockedMachine = Machine::query()
                     ->whereKey($machine->getKey())
                     ->lockForUpdate()
@@ -250,7 +263,7 @@ class BookingController extends Controller
                     throw ValidationException::withMessages(['start_time' => 'You already have an active booking request for this machine and time.']);
                 }
 
-                $booking = new Booking();
+                $booking = new Booking;
                 $booking->machine_id = $lockedMachine->getKey();
                 $booking->buyer_id = $buyer->getKey();
                 $booking->booking_number = $this->generateBookingNumber();
@@ -267,10 +280,22 @@ class BookingController extends Controller
                 $booking->status = Booking::STATUS_PENDING;
                 $booking->save();
 
+                foreach ($documents as $index => $document) {
+                    $this->documentStorage->attach($booking, $document, $paths[$index]);
+                }
+                $lockedMachine->company->user->notify(new BookingActivity($booking, 'A buyer submitted a booking request.'));
+
                 return $booking;
             }, 3);
+            $committed = true;
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e, 'start_time');
+        } finally {
+            if (! $committed) {
+                foreach ($paths as $path) {
+                    $this->documentStorage->discard($path);
+                }
+            }
         }
 
         return redirect()
@@ -310,6 +335,7 @@ class BookingController extends Controller
                 $locked->cancelled_at = now();
                 $locked->cancelled_by = $buyer->getKey();
                 $locked->save();
+                $locked->machine->company->user->notify(new BookingActivity($locked, 'The buyer cancelled the booking request.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -339,6 +365,7 @@ class BookingController extends Controller
                 $locked->status = Booking::STATUS_COMPLETED;
                 $locked->completion_confirmed_at = now();
                 $locked->save();
+                $locked->machine->company->user->notify(new BookingActivity($locked, 'The buyer confirmed completion.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -371,7 +398,7 @@ class BookingController extends Controller
      */
     private function handleConcurrency(QueryException|\PDOException $e, string $field = 'booking'): never
     {
-        if ((new \Illuminate\Database\ConcurrencyErrorDetector())->causedByConcurrencyError($e)) {
+        if ((new ConcurrencyErrorDetector)->causedByConcurrencyError($e)) {
             report($e);
 
             throw ValidationException::withMessages([

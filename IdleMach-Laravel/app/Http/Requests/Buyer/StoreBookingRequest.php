@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Buyer;
 
-use App\Models\Machine;
 use App\Support\BookingTime;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -43,6 +42,8 @@ class StoreBookingRequest extends FormRequest
             'material' => ['nullable', 'string', 'max:255'],
             'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
             'special_requirements' => ['nullable', 'string', 'max:5000'],
+            'documents' => ['nullable', 'array', 'list', 'max:3'],
+            'documents.*' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:5120'],
         ];
     }
 

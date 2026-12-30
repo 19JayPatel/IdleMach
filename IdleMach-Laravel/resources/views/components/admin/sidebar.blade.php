@@ -78,6 +78,13 @@
             </li>
 
             <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('admin.reviews') ? 'active' : '' }}"
+                 href="{{ route('admin.reviews') }}" @if(request()->routeIs('admin.reviews')) aria-current="page" @endif>
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                Review Management
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('admin.reports') ? 'active' : '' }}"
                 href="{{ route('admin.reports') }}"
@@ -90,6 +97,13 @@
 
           <p class="dashboard-nav-heading">Platform</p>
           <ul class="dashboard-nav-list">
+            <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('admin.notifications') ? 'active' : '' }}"
+                 href="{{ route('admin.notifications') }}" @if(request()->routeIs('admin.notifications')) aria-current="page" @endif>
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                Notifications
+              </a>
+            </li>
             <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('admin.business-rules') ? 'active' : '' }}"

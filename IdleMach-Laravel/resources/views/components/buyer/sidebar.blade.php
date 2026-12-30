@@ -99,6 +99,20 @@
           <p class="dashboard-nav-heading">Account</p>
           <ul class="dashboard-nav-list">
             <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('buyer.notifications') ? 'active' : '' }}"
+                 href="{{ route('buyer.notifications') }}" @if(request()->routeIs('buyer.notifications')) aria-current="page" @endif>
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                Notifications
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
+              <a class="dashboard-nav-link {{ request()->routeIs('buyer.reviews') ? 'active' : '' }}"
+                 href="{{ route('buyer.reviews') }}" @if(request()->routeIs('buyer.reviews')) aria-current="page" @endif>
+                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                My Reviews
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
               <a
                 class="dashboard-nav-link {{ request()->routeIs('buyer.profile') ? 'active' : '' }}"
                 href="{{ route('buyer.profile') }}"

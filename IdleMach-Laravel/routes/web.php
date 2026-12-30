@@ -13,8 +13,10 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BookingDocumentController;
 use App\Http\Controllers\Buyer\BookingController as BuyerBookingController;
 use App\Http\Controllers\Buyer\DashboardController as BuyerDashboardController;
+use App\Http\Controllers\Buyer\ReviewController as BuyerReviewController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\MachineAvailabilityExceptionController;
 use App\Http\Controllers\MachineController;
@@ -24,8 +26,10 @@ use App\Http\Controllers\MachineReservedPeriodController;
 use App\Http\Controllers\MachineSpecificationController;
 use App\Http\Controllers\MachineWeeklyScheduleController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner\BookingRequestController as OwnerBookingRequestController;
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
+use App\Http\Controllers\Owner\ReviewController as OwnerReviewController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -191,13 +195,12 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
             return view('owner.payment-history');
         })->name('payment-history');
 
-        Route::get('/reviews', function () {
-            return view('owner.reviews');
-        })->name('reviews');
-
-        Route::get('/notifications', function () {
-            return view('owner.notifications');
-        })->name('notifications');
+        Route::get('/reviews', [OwnerReviewController::class, 'index'])->name('reviews');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
+        Route::get('/booking-requests/{booking}/documents/{document}', [BookingDocumentController::class, 'show'])
+            ->whereNumber(['booking', 'document'])->name('booking-requests.documents.show');
 
         Route::get('/profile', function () {
             return view('owner.profile');
@@ -242,13 +245,14 @@ Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
             return view('buyer.payments');
         })->name('payments');
 
-        Route::get('/reviews', function () {
-            return view('buyer.reviews');
-        })->name('reviews');
-
-        Route::get('/notifications', function () {
-            return view('buyer.notifications');
-        })->name('notifications');
+        Route::get('/reviews', [BuyerReviewController::class, 'index'])->name('reviews');
+        Route::post('/booking-requests/{booking}/review', [BuyerReviewController::class, 'store'])
+            ->whereNumber('booking')->name('booking-requests.review.store');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
+        Route::get('/booking-requests/{booking}/documents/{document}', [BookingDocumentController::class, 'show'])
+            ->whereNumber(['booking', 'document'])->name('booking-requests.documents.show');
 
         Route::get('/profile', function () {
             return view('buyer.profile');
@@ -283,6 +287,9 @@ Route::middleware(['auth', 'role:'.User::ROLE_ADMIN])
         Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings');
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments');
         Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
         Route::get('/reports', AdminReportController::class)->name('reports');
 
         Route::get('/business-rules', [AdminBusinessRuleController::class, 'index'])->name('business-rules');

@@ -30,6 +30,7 @@ class RoleAccessTest extends TestCase
                 'admin.bookings',
                 'admin.payments',
                 'admin.reviews',
+                'admin.notifications',
                 'admin.reports',
                 'admin.business-rules',
                 'admin.profile',

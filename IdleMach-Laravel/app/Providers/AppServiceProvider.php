@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         Gate::policy(Booking::class, BookingPolicy::class);
+
+        View::composer(['components.owner.header', 'components.buyer.header', 'components.admin.header'], function ($view): void {
+            $view->with('unreadNotificationCount', Auth::user()?->unreadNotifications()->count() ?? 0);
+        });
         View::composer(['components.owner.sidebar', 'components.owner.header'], function ($view): void {
             $user = Auth::user();
             $company = $user?->company;

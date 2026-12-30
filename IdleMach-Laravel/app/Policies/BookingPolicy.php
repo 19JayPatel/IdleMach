@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\Booking;
-use App\Models\Machine;
 use App\Models\User;
 
 class BookingPolicy
@@ -72,6 +71,17 @@ class BookingPolicy
     public function cancel(User $user, Booking $booking): bool
     {
         return $user->isActive() && $user->isBuyer() && (int) $booking->buyer_id === (int) $user->getKey();
+    }
+
+    public function review(User $user, Booking $booking): bool
+    {
+        return $user->isActive() && $user->isBuyer() && (int) $booking->buyer_id === (int) $user->getKey();
+    }
+
+    public function downloadDocument(User $user, Booking $booking): bool
+    {
+        return $user->isActive() && (($user->isBuyer() && (int) $booking->buyer_id === (int) $user->getKey())
+            || $this->ownerOwnsBooking($user, $booking));
     }
 
     private function ownerOwnsBooking(User $user, Booking $booking): bool

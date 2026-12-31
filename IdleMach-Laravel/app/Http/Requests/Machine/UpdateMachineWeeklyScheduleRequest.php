@@ -48,6 +48,7 @@ class UpdateMachineWeeklyScheduleRequest extends FormRequest
         foreach ($schedule as $day => $entry) {
             if (! is_array($entry)) {
                 $normalized[$day] = $entry;
+
                 continue;
             }
 
@@ -184,16 +185,19 @@ class UpdateMachineWeeklyScheduleRequest extends FormRequest
 
                 if ($startMinutes === null) {
                     $validator->errors()->add("schedule.$day.start_time", $name.' start time must be a valid time.');
+
                     continue;
                 }
 
                 if ($endMinutes === null) {
                     $validator->errors()->add("schedule.$day.end_time", $name.' end time must be a valid time.');
+
                     continue;
                 }
 
                 if ($endMinutes === $startMinutes) {
                     $validator->errors()->add("schedule.$day.end_time", $name.' end time must be later than the start time. Equal start and end times are not allowed.');
+
                     continue;
                 }
 

@@ -116,16 +116,19 @@ class StoreMachineReservedPeriodRequest extends FormRequest
 
             if ($startMinutes === null) {
                 $validator->errors()->add('start_time', 'Start time must be a valid time.');
+
                 return;
             }
 
             if ($endMinutes === null) {
                 $validator->errors()->add('end_time', 'End time must be a valid time.');
+
                 return;
             }
 
             if ($endMinutes === $startMinutes) {
                 $validator->errors()->add('end_time', 'End time must be later than start time. Equal start and end times are not allowed.');
+
                 return;
             }
 

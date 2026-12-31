@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\Machine;
 use App\Models\User;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 
@@ -26,12 +27,12 @@ class RejectMachineRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'rejection_reason' => ['nullable', 'string', 'max:1000'],
+            'rejection_reason' => ['required', 'string', 'max:1000'],
             'return_search' => ['nullable', 'string', 'max:100'],
         ];
     }
 
-    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator): void
+    protected function failedValidation(Validator $validator): void
     {
         throw (new ValidationException($validator))
             ->errorBag('machineApproval')
@@ -41,6 +42,7 @@ class RejectMachineRequest extends FormRequest
     private function redirectUrl(): string
     {
         $machine = $this->route('machine');
+
         return route('admin.machine-approvals', array_filter([
             'machine' => $machine instanceof Machine ? $machine->getKey() : null,
             'search' => $this->input('return_search'),

@@ -46,6 +46,7 @@
           ['label' => 'Awaiting Buyer Confirmation', 'count' => $awaitingConfirmationCount],
           ['label' => 'Completed', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_COMPLETED] ?? 0)],
           ['label' => 'Rejected', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_REJECTED] ?? 0)],
+          ['label' => 'Expired', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_EXPIRED] ?? 0)],
           ['label' => 'Cancelled', 'count' => (int) ($statusCounts[\App\Models\Booking::STATUS_CANCELLED] ?? 0)],
         ];
       @endphp
@@ -100,7 +101,7 @@
                     'Completed', 'Confirmed' => 'status-confirmed',
                     'Awaiting Buyer Confirmation' => 'status-payment-pending',
                     'Rejected' => 'status-rejected',
-                    'Cancelled' => 'status-cancelled',
+                    'Cancelled', 'Expired' => 'status-cancelled',
                     'In Progress' => 'status-in-progress',
                     default => 'status-pending',
                   };

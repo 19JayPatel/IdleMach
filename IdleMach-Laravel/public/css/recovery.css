@@ -1,0 +1,147 @@
+.recovery {
+    padding-block: clamp(1rem, 5vh, 4rem);
+}
+
+.recovery .auth-card {
+    max-width: 30rem;
+    min-width: 0;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border-radius: 1.25rem;
+    box-shadow: 0 16px 44px rgba(16, 32, 43, 0.08), 0 2px 6px rgba(16, 32, 43, 0.04);
+}
+
+.recovery .auth-card-title {
+    font-size: clamp(1.55rem, 4vw, 1.875rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.recovery .auth-card-subtitle {
+    max-width: 36ch;
+    margin-inline: auto;
+    text-wrap: balance;
+}
+
+.recovery .auth-form {
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.recovery .auth-input .form-control {
+    min-height: 3.125rem;
+    padding-inline: 2.875rem 0.875rem;
+    background-image: none;
+    font-size: 1rem;
+    border-radius: 0.75rem;
+    transition: border-color 160ms, box-shadow 160ms;
+}
+
+.recovery .auth-password .form-control {
+    padding-right: 3.125rem;
+}
+
+.recovery .auth-password-toggle {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.recovery .auth-input-icon {
+    width: 1rem;
+    text-align: center;
+    font-size: 1rem;
+}
+
+.recovery .form-control::placeholder {
+    color: #687780;
+}
+
+.recovery .form-control:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px rgba(15, 92, 107, 0.14);
+}
+
+.recovery .form-control.is-invalid {
+    border-color: var(--color-danger);
+}
+
+.recovery .form-control.is-invalid:focus {
+    box-shadow: 0 0 0 4px rgba(168, 50, 50, 0.12);
+}
+
+.recovery .invalid-feedback,
+.recovery #password-hint {
+    margin: 0.45rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+}
+
+.recovery #password-hint {
+    color: var(--color-muted);
+}
+
+.recovery-notice {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    background: var(--color-success-soft);
+    color: var(--color-success);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.9rem;
+}
+
+.recovery-notice strong {
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+.recovery .auth-submit {
+    min-height: 3.125rem;
+    border-radius: 0.75rem;
+    transition: transform 160ms, box-shadow 160ms, background-color 160ms;
+}
+
+.recovery .auth-submit > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+}
+
+.recovery .auth-submit:enabled .recovery-busy,
+.recovery .auth-submit:disabled .recovery-ready {
+    display: none;
+}
+
+.recovery .auth-submit:disabled {
+    cursor: wait;
+    opacity: 0.85;
+}
+
+.recovery .text-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .recovery .auth-card {
+        animation: recovery-enter 240ms ease-out;
+    }
+
+    .recovery .auth-submit:enabled:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 14px rgba(15, 92, 107, 0.2);
+    }
+
+    .recovery .auth-submit:enabled:active {
+        transform: translateY(0);
+    }
+}
+
+@keyframes recovery-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}

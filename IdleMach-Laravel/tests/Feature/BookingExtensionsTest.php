@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\BookingDocument;
 use App\Models\Company;
 use App\Models\Machine;
 use App\Models\Review;
@@ -236,6 +237,31 @@ class BookingExtensionsTest extends TestCase
             ->assertSessionHasErrors('start_time');
 
         $this->assertDatabaseCount('bookings', 1);
+        $this->assertDatabaseCount('booking_documents', 0);
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_transaction_failure_after_document_insert_removes_private_file(): void
+    {
+        Storage::fake('local');
+        $this->travelTo(now()->setDate(2026, 12, 18)->setTime(4, 0));
+        $machine = $this->bookableMachine(User::factory()->owner()->create());
+        BookingDocument::created(function () {
+            $this->assertCount(1, Storage::disk('local')->allFiles());
+            throw new \RuntimeException('Simulated document failure');
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs(User::factory()->buyer()->create())->post(
+                route('buyer.machines.bookings.store', $machine),
+                $this->payload(['documents' => [$this->pdf()]])
+            );
+            $this->fail('The document insert should abort the transaction.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated document failure', $exception->getMessage());
+        }
+        $this->assertDatabaseCount('bookings', 0);
         $this->assertDatabaseCount('booking_documents', 0);
         $this->assertDatabaseCount('notifications', 0);
         $this->assertSame([], Storage::disk('local')->allFiles());

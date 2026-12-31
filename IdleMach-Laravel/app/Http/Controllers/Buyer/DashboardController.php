@@ -42,6 +42,7 @@ class DashboardController extends Controller
 
         return view('buyer.dashboard', [
             'totalBookings' => (int) $statusCounts->sum(),
+            'expiredCount' => (int) ($statusCounts[Booking::STATUS_EXPIRED] ?? 0),
             'pendingCount' => (int) ($statusCounts[Booking::STATUS_PENDING] ?? 0),
             'confirmedCount' => (int) (($statusCounts[Booking::STATUS_CONFIRMED] ?? 0) + ($statusCounts[Booking::STATUS_ACCEPTED] ?? 0)),
             'inProgressCount' => $activeInProgressCount,

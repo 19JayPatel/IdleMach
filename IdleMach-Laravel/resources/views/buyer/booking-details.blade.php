@@ -31,7 +31,7 @@
   @php
     $machine = $booking->machine;
     $image = $machine?->images?->first()?->url();
-    $status = (string) $booking->status;
+    $status = $booking->isOverdue() ? 'expired' : (string) $booking->status;
     $displayStatus = $booking->displayStatusLabel();
   @endphp
 
@@ -41,7 +41,7 @@
         <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
         {{ $booking->booking_number }}
       </h2>
-      <span class="status-badge {{ match($status){'pending'=>'status-pending','accepted'=>'status-accepted','payment_pending'=>'status-payment-pending','confirmed'=>'status-confirmed','in_progress'=>'status-in-progress','completed'=>'status-completed','rejected'=>'status-rejected','cancelled'=>'status-cancelled',default=>'status-pending'} }}">
+      <span class="status-badge {{ match($status){'pending'=>'status-pending','accepted'=>'status-accepted','payment_pending'=>'status-payment-pending','confirmed'=>'status-confirmed','in_progress'=>'status-in-progress','completed'=>'status-completed','rejected'=>'status-rejected','cancelled','expired'=>'status-cancelled',default=>'status-pending'} }}">
         {{ $displayStatus }}
       </span>
     </div>
@@ -61,8 +61,8 @@
           </div>
           <dl class="detail-spec-list">
             <div><dt>Booking date</dt><dd>{{ $booking->required_date?->format('d M Y') }}</dd></div>
-            <div><dt>Start time</dt><dd>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</dd></div>
-            <div><dt>End time</dt><dd>{{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</dd></div>
+            <div><dt>Start time</dt><dd>{{ \App\Support\BookingTime::display($booking->start_time) }}</dd></div>
+            <div><dt>End time</dt><dd>{{ \App\Support\BookingTime::display($booking->end_time) }}</dd></div>
             <div><dt>Duration</dt><dd>{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hours</dd></div>
             <div><dt>Submitted</dt><dd>{{ $booking->created_at?->format('d M Y, h:i A') }}</dd></div>
           </dl>
@@ -91,6 +91,9 @@
           <strong>Status: {{ $displayStatus }}.</strong>
           @if ($status === \App\Models\Booking::STATUS_PENDING)
             Your request has been submitted and is waiting for owner review.
+            @if($booking->created_at)
+              It expires {{ $booking->created_at->copy()->addDay()->timezone(config('app.booking_timezone'))->format('d M Y, h:i A') }} IST.
+            @endif
           @elseif ($status === \App\Models\Booking::STATUS_CONFIRMED)
             The owner accepted your request. The booking is confirmed and no payment is required.
           @elseif ($status === \App\Models\Booking::STATUS_IN_PROGRESS && $booking->work_completed_at === null)
@@ -106,6 +109,8 @@
             @endif
           @elseif ($status === \App\Models\Booking::STATUS_CANCELLED)
             This request was cancelled.
+          @elseif ($status === 'expired')
+            This request expired after 24 hours without an owner response.
           @elseif ($status === \App\Models\Booking::STATUS_ACCEPTED || $status === \App\Models\Booking::STATUS_PAYMENT_PENDING)
             This booking is in a legacy workflow state from before the payment-free flow. Please contact support/admin if it needs attention.
           @else
@@ -174,4 +179,5 @@
       </div>
     </section>
   @endif
+  @include('shared.reschedule')
 @endsection

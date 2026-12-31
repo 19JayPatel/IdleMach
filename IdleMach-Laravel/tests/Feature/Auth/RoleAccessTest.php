@@ -24,6 +24,7 @@ class RoleAccessTest extends TestCase
         return [
             User::ROLE_ADMIN => [
                 'admin.dashboard',
+                'admin.enquiries',
                 'admin.users',
                 'admin.machines',
                 'admin.machine-approvals',
@@ -109,6 +110,14 @@ class RoleAccessTest extends TestCase
 
         foreach ($route->gatherMiddleware() as $middleware) {
             $this->assertStringStartsNotWith('role:', $middleware);
+        }
+    }
+
+    public function test_public_guidance_reflects_the_live_confirmation_workflow(): void
+    {
+        foreach (['home', 'about', 'how-it-works', 'contact'] as $name) {
+            $this->get(route($name))->assertOk()->assertDontSeeText('successful payment')
+                ->assertDontSeeText('not connected')->assertDontSeeText('frontend prototype');
         }
     }
 

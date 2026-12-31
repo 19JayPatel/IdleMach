@@ -2,7 +2,7 @@
 
 @section('title', 'Profile Management — IdleMach Buyer')
 
-@section('meta_description', 'IdleMach buyer profile management with editable full name and email, profile image placeholder, account information, and password management interface.')
+@section('meta_description', 'IdleMach buyer profile management with editable full name and email, account information, and password management interface.')
 
 @section('page_title', 'Profile Management')
 
@@ -47,7 +47,7 @@
                     class="dashboard-user-avatar mx-auto mb-3"
                     style="width: 72px; height: 72px; font-size: 1.25rem"
                     aria-hidden="true"
-                    >AA</span
+                    >{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span
                   >
                   <h3 class="h5 mb-1">{{ auth()->user()->name }}</h3>
                   <p class="table-cell-subtext mb-2">Buyer</p>
@@ -59,18 +59,7 @@
                     <dt class="col-5 text-muted fw-normal">Email</dt>
                     <dd class="col-7 mb-0">{{ auth()->user()->email }}</dd>
 
-                    <dt class="col-5 text-muted fw-normal">Phone</dt>
-                    <dd class="col-7 mb-0">Not provided</dd>
-
-                    <dt class="col-5 text-muted fw-normal">Company</dt>
-                    <dd class="col-7 mb-0">Apex Auto Components</dd>
                   </dl>
-                </div>
-                <div class="dashboard-card-footer">
-                  <span
-                    >Profile image upload and password changes are disabled in
-                    this frontend prototype.</span
-                  >
                 </div>
               </section>
             </div>
@@ -154,36 +143,6 @@
                           @error('current_password'){{ $message }}@enderror
                         </div>
                       </div>
-                      <div class="col-md-6">
-                        <label class="form-label" for="buyer-profile-phone"
-                          >Phone number</label
-                        >
-                        <input
-                          class="form-control"
-                          id="buyer-profile-phone"
-                          type="tel"
-                          value=""
-                          placeholder="Not provided"
-                          autocomplete="off"
-                        />
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label" for="buyer-profile-image"
-                          >Profile image</label
-                        >
-                        <input
-                          class="form-control"
-                          id="buyer-profile-image"
-                          name="profile_image"
-                          type="file"
-                          accept="image/*"
-                          disabled
-                          aria-describedby="buyer-profile-image-help"
-                        />
-                        <p class="form-text" id="buyer-profile-image-help">
-                          Image uploads are disabled in this prototype.
-                        </p>
-                      </div>
                     </div>
                     @if (session('status'))
                       <div class="im-alert im-alert-success mt-3 mb-0" role="status">
@@ -223,7 +182,6 @@
                     <i class="fa-solid fa-lock" aria-hidden="true"></i>
                     Password management
                   </h2>
-                  <span class="stat-demo-badge">Prototype only</span>
                 </div>
                 <div class="dashboard-card-body">
                   <form
@@ -350,16 +308,10 @@
                       </span>
                     </dd>
 
-                    <dt class="col-sm-4 text-muted fw-normal">Company</dt>
-                    <dd class="col-sm-8 mb-0">Apex Auto Components</dd>
 
                     <dt class="col-sm-4 text-muted fw-normal">Registered on</dt>
-                    <dd class="col-sm-8 mb-0">28 Jan 2026</dd>
+                    <dd class="col-sm-8 mb-0">{{ auth()->user()->created_at?->format('d M Y') ?? '—' }}</dd>
 
-                    <dt class="col-sm-4 text-muted fw-normal">Last sign-in</dt>
-                    <dd class="col-sm-8 mb-0">
-                      Not tracked in this prototype
-                    </dd>
                   </dl>
                 </div>
                 <div class="dashboard-card-footer">

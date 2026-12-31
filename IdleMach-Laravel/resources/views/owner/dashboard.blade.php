@@ -10,8 +10,8 @@
       ? ((int) floor($weeklyScheduleMinutes / 60)).' hrs '.($weeklyScheduleMinutes % 60).' mins/week'
       : 'Not available';
     $capacityNote = $scheduleAvailable
-      ? 'From active weekly schedules of approved, active machines.'
-      : 'Capacity calculation is not available yet.';
+      ? 'Free hours this week after downtime and bookings.'
+      : 'No scheduled hours for bookable machines this week.';
     $ratingLabel = $reviewCount > 0
       ? number_format((float) $averageRating, 1).' / 5 average'
       : 'No reviews yet';
@@ -182,7 +182,7 @@
               <span class="shortcut-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
               <span class="shortcut-info">
                 <span class="shortcut-title d-block">Booking Requests</span>
-                <span class="shortcut-meta d-block">{{ $pendingBookingRequests }} pending</span>
+                <span class="shortcut-meta d-block">{{ $pendingBookingRequests }} pending &middot; {{ $expiredCount }} expired</span>
               </span>
               <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
             </a>
@@ -226,4 +226,33 @@
       </section>
     </div>
   </div>
+  <section class="dashboard-card mt-4">
+    <div class="dashboard-card-body">
+      <h2 class="dashboard-card-title">Weekly capacity · {{ $week->format('d M') }} – {{ $week->addDays(6)->format('d M Y') }} IST</h2>
+      <p>Hours for approved, active machines. Utilization is booked time as a share of scheduled hours after downtime.</p>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Weekly capacity table">
+        <table class="table align-middle">
+          <thead><tr><th>Machine</th><th>Scheduled</th><th>Unavailable</th><th>Booked</th><th>Free</th><th>Utilization</th></tr></thead>
+          <tbody>
+          @foreach($capacityRows as $row)
+            <tr><th scope="row">{{ $row['name'] }}</th>
+            @if(!$row['scheduled'])
+              <td colspan="5">No scheduled hours</td>
+            @else
+              @foreach(['scheduled','unavailable','booked','available'] as $key)
+                <td>{{ round($row[$key]/3600, 2) }}</td>
+              @endforeach
+              @php $net = $row['booked'] + $row['available']; @endphp
+              <td>@if($net)
+                <progress aria-label="{{ $row['name'] }} utilization" max="{{ $net }}" value="{{ $row['booked'] }}"></progress>
+                {{ round(100*$row['booked']/$net,1) }}%
+              @else — @endif</td>
+            @endif
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 @endsection

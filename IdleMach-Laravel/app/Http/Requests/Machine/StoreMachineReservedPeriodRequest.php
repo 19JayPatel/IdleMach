@@ -90,9 +90,9 @@ class StoreMachineReservedPeriodRequest extends FormRequest
             'reserved_date.date_format' => 'The reserved date must be a valid date (YYYY-MM-DD).',
             'reserved_date.after_or_equal' => 'New reserved periods cannot be created in the past.',
             'start_time.required' => 'Enter a start time.',
-            'start_time.date_format' => 'Start time must be a valid time (HH:MM).',
+            'start_time.date_format' => 'Start time must be a valid time.',
             'end_time.required' => 'Enter an end time.',
-            'end_time.date_format' => 'End time must be a valid time (HH:MM).',
+            'end_time.date_format' => 'End time must be a valid time.',
             'reason.max' => 'The reason may not be greater than 2000 characters.',
         ];
     }

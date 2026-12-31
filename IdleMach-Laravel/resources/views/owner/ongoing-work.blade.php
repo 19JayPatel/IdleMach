@@ -76,7 +76,7 @@
                   </td>
                   <td>
                     {{ $booking->required_date?->format('d M Y') }}
-                    <span class="d-block table-cell-subtext">{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} – {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</span>
+                    <span class="d-block table-cell-subtext">{{ \App\Support\BookingTime::display($booking->start_time) }} – {{ \App\Support\BookingTime::display($booking->end_time) }}</span>
                   </td>
                   <td>{{ $booking->work_started_at?->format('d M Y, h:i A') ?? '—' }}</td>
                   <td>

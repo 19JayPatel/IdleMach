@@ -131,7 +131,7 @@
                   <ul class="mb-0 small">
                     @foreach($sm->weeklySchedules as $ws)
                       @php $day = [1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun'][$ws->day_of_week] ?? $ws->day_of_week; @endphp
-                      <li>{{ $day }}: {{ $ws->is_active ? ($ws->start_time.' - '.$ws->end_time) : 'Closed' }}</li>
+                      <li>{{ $day }}: {{ $ws->is_active ? (\App\Support\BookingTime::display($ws->start_time).' - '.\App\Support\BookingTime::display($ws->end_time)) : 'Closed' }}</li>
                     @endforeach
                   </ul>
                 @endif
@@ -143,7 +143,7 @@
                 @else
                   <ul class="mb-0 small">
                     @foreach($sm->availabilityExceptions->take(8) as $ex)
-                      <li>{{ $ex->exception_date?->format('d M Y') }} — {{ ucfirst(str_replace('_',' ', $ex->exception_type)) }} @if($ex->start_time) ({{ $ex->start_time }}-{{ $ex->end_time }}) @endif</li>
+                      <li>{{ $ex->exception_date?->format('d M Y') }} — {{ ucfirst(str_replace('_',' ', $ex->exception_type)) }} @if($ex->start_time) ({{ \App\Support\BookingTime::display($ex->start_time) }}-{{ \App\Support\BookingTime::display($ex->end_time) }}) @endif</li>
                     @endforeach
                   </ul>
                 @endif
@@ -153,7 +153,7 @@
                 @else
                   <ul class="mb-0 small">
                     @foreach($sm->reservedPeriods->take(8) as $rp)
-                      <li>{{ $rp->reserved_date?->format('d M Y') }} {{ $rp->start_time }}-{{ $rp->end_time }} ({{ $rp->status }})</li>
+                      <li>{{ $rp->reserved_date?->format('d M Y') }} {{ \App\Support\BookingTime::display($rp->start_time) }}-{{ \App\Support\BookingTime::display($rp->end_time) }} ({{ $rp->status }})</li>
                     @endforeach
                   </ul>
                 @endif

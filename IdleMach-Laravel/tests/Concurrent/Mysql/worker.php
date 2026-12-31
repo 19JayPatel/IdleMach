@@ -118,7 +118,12 @@ try {
     ]);
 
     $httpKernel = $app->make(HttpKernel::class);
-    $response = $httpKernel->handle($request);
+    if ($operation['kind'] === 'expire') {
+        $exit = $app->make(ConsoleKernel::class)->call('bookings:expire');
+        $response = response()->json([], $exit === 0 ? 200 : 500);
+    } else {
+        $response = $httpKernel->handle($request);
+    }
     $finishedAt = microtime(true);
     $httpKernel->terminate($request, $response);
 

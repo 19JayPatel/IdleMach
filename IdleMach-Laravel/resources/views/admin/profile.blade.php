@@ -19,7 +19,7 @@
         </div>
         <div class="dashboard-card-body">
           <div class="d-flex align-items-center gap-3 mb-4">
-            <span class="dashboard-user-avatar" aria-hidden="true" style="width:56px;height:56px;font-size:1.1rem;">AD</span>
+            <span class="dashboard-user-avatar" aria-hidden="true" style="width:56px;height:56px;font-size:1.1rem;">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
             <div>
               <p class="mb-1 fw-semibold">{{ auth()->user()->name }}</p>
               <p class="mb-0 text-muted small">Platform Administrator</p>
@@ -27,13 +27,13 @@
           </div>
           <dl class="row mb-0">
             <dt class="col-5">Admin ID</dt>
-            <dd class="col-7">USR-1000</dd>
+            <dd class="col-7">USR-{{ auth()->id() }}</dd>
             <dt class="col-5">Role</dt>
             <dd class="col-7">Admin</dd>
             <dt class="col-5">Status</dt>
             <dd class="col-7"><span class="status-badge status-active"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Active</span></dd>
             <dt class="col-5">Joined</dt>
-            <dd class="col-7 mb-0">01 Jan 2026</dd>
+            <dd class="col-7 mb-0">{{ auth()->user()->created_at?->format('d M Y') ?? '—' }}</dd>
           </dl>
         </div>
       </section>
@@ -69,10 +69,6 @@
               <input class="form-control @error('current_password') is-invalid @enderror" id="admin-current-password" name="current_password" type="password" autocomplete="current-password" data-validation="required" data-error-required="Enter your current password to change your email address." aria-describedby="admin-current-password-error">
               <div class="form-text">Required only when changing your email address.</div>
               <div class="invalid-feedback" id="admin-current-password-error">@error('current_password'){{ $message }}@enderror</div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="admin-phone">Phone number</label>
-              <input class="form-control" id="admin-phone" type="text" value="+91 98765 00001">
             </div>
             <div class="col-md-6">
               <label class="form-label" for="admin-role">Role</label>

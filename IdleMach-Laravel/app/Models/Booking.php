@@ -2,11 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\BookingDocument;
-use App\Models\Machine;
-use App\Models\Payment;
-use App\Models\Review;
-use App\Models\User;
+use App\Support\BookingTime;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,19 +28,40 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Booking extends Model
 {
+    public const STATUS_EXPIRED = 'expired';
+
+    public function canReschedule(): bool
+    {
+        return $this->status === self::STATUS_CONFIRMED && ! $this->work_started_at
+            && BookingTime::parseStart($this->required_date->toDateString(), substr($this->start_time, 0, 5))?->gt(BookingTime::now());
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->status === self::STATUS_PENDING && $this->created_at?->lte(now()->subDay());
+    }
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_ACCEPTED = 'accepted';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_PAYMENT_PENDING = 'payment_pending';
+
     public const STATUS_CONFIRMED = 'confirmed';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public static function statusLabel(string $status): string
     {
         return match (strtolower(trim($status))) {
             self::STATUS_PENDING => 'Pending',
+            self::STATUS_EXPIRED => 'Expired',
             self::STATUS_ACCEPTED => 'Accepted (legacy)',
             self::STATUS_REJECTED => 'Rejected',
             self::STATUS_PAYMENT_PENDING => 'Payment Pending (legacy)',
@@ -58,6 +75,10 @@ class Booking extends Model
 
     public function displayStatusLabel(): string
     {
+        if ($this->isOverdue()) {
+            return self::statusLabel(self::STATUS_EXPIRED);
+        }
+
         if ($this->status === self::STATUS_IN_PROGRESS && $this->work_completed_at !== null && $this->completion_confirmed_at === null) {
             return 'Awaiting Buyer Confirmation';
         }
@@ -67,8 +88,7 @@ class Booking extends Model
 
     /**
      * MVP capacity policy: these statuses reserve a slot. Completed bookings
-     * remain in historical conflict checks. Pending-request expiry is a Phase 6
-     * business-rule decision and is intentionally not implemented here.
+     * remain in historical conflict checks. Expired requests release their slots.
      *
      * @var list<string>
      */
@@ -85,6 +105,7 @@ class Booking extends Model
     public const NON_BINDING_STATUSES = [
         self::STATUS_REJECTED,
         self::STATUS_CANCELLED,
+        self::STATUS_EXPIRED,
     ];
 
     /**
@@ -113,6 +134,9 @@ class Booking extends Model
             'quantity' => 'decimal:2',
             'hourly_rate' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'proposal' => 'array',
+            'schedule_history' => 'array',
+            'expired_at' => 'datetime',
             'accepted_at' => 'datetime',
             'payment_deadline_at' => 'datetime',
             'cancelled_at' => 'datetime',

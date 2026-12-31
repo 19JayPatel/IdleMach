@@ -2,14 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Booking;
-use App\Models\Company;
-use App\Models\MachineAvailabilityException;
-use App\Models\MachineImage;
-use App\Models\MachineReservedPeriod;
-use App\Models\MachineSpecification;
-use App\Models\MachineWeeklySchedule;
-use App\Models\User;
 use Database\Factories\MachineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,11 +33,15 @@ class Machine extends Model
     use HasFactory;
 
     public const APPROVAL_PENDING = 'pending';
+
     public const APPROVAL_APPROVED = 'approved';
+
     public const APPROVAL_REJECTED = 'rejected';
 
     public const OPERATION_ACTIVE = 'active';
+
     public const OPERATION_INACTIVE = 'inactive';
+
     /**
      * Get the attributes that should be cast.
      *
@@ -57,6 +53,7 @@ class Machine extends Model
             'hourly_rate' => 'decimal:2',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'rejection_history' => 'array',
         ];
     }
 

@@ -33,6 +33,8 @@
             <a class="btn-im btn-im-outline btn-im-sm" href="{{ route($role.'.booking-requests.show', $notification->data['booking_id']) }}">View booking</a>
           @elseif ($role === 'owner' && isset($notification->data['machine_id']))
             <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('owner.machines.show', $notification->data['machine_id']) }}">View machine</a>
+          @elseif ($role === 'admin' && isset($notification->data['enquiry_id']))
+            <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('admin.enquiries.show', $notification->data['enquiry_id']) }}">View enquiry</a>
           @elseif ($role === 'admin' && isset($notification->data['machine_id']))
             <a class="btn-im btn-im-outline btn-im-sm" href="{{ route('admin.machine-approvals', ['machine' => $notification->data['machine_id']]) }}">Review machine</a>
           @endif

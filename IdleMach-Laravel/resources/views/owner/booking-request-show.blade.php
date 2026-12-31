@@ -35,7 +35,7 @@
 
   @php
     $machine = $booking->machine;
-    $status = (string) $booking->status;
+    $status = $booking->isOverdue() ? 'expired' : (string) $booking->status;
     $displayStatus = $booking->displayStatusLabel();
     $badgeClass = match ($status) {
       'pending' => 'status-pending',
@@ -45,7 +45,7 @@
       'in_progress' => 'status-in-progress',
       'completed' => 'status-completed',
       'rejected' => 'status-rejected',
-      'cancelled' => 'status-cancelled',
+      'cancelled', 'expired' => 'status-cancelled',
       default => 'status-pending',
     };
     $start = \App\Support\BookingTime::parseStart($booking->required_date->toDateString(), substr((string) $booking->start_time, 0, 5));
@@ -80,8 +80,8 @@
           <h3 class="h6">Schedule &amp; price</h3>
           <dl class="detail-spec-list">
             <div><dt>Booking date</dt><dd>{{ $booking->required_date?->format('d M Y') }}</dd></div>
-            <div><dt>Start time</dt><dd>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</dd></div>
-            <div><dt>End time</dt><dd>{{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</dd></div>
+            <div><dt>Start time</dt><dd>{{ \App\Support\BookingTime::display($booking->start_time) }}</dd></div>
+            <div><dt>End time</dt><dd>{{ \App\Support\BookingTime::display($booking->end_time) }}</dd></div>
             <div><dt>Duration</dt><dd>{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hours</dd></div>
             <div><dt>Hourly rate</dt><dd>Rs. {{ number_format((float) $booking->hourly_rate, 2) }}</dd></div>
             <div><dt>Estimated total</dt><dd>Rs. {{ number_format((float) $booking->total_amount, 2) }}</dd></div>
@@ -112,6 +112,9 @@
 
       <div class="d-flex flex-wrap gap-2 mt-4">
         @if ($status === \App\Models\Booking::STATUS_PENDING)
+          @if($booking->created_at)
+            <p>Respond before {{ $booking->created_at->copy()->addDay()->timezone(config('app.booking_timezone'))->format('d M Y, h:i A') }} IST.</p>
+          @endif
           <form method="POST" action="{{ route('owner.booking-requests.accept', $booking) }}" onsubmit="return confirm('Accept this booking request? It will be confirmed immediately (no payment required).');">
             @csrf
             @method('PATCH')
@@ -176,4 +179,5 @@
       </div>
     </section>
   @endif
+  @include('shared.reschedule')
 @endsection

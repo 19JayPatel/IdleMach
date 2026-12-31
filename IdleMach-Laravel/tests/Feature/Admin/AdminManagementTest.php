@@ -184,6 +184,44 @@ class AdminManagementTest extends TestCase
             ->assertSee('Missing specs');
     }
 
+    public function test_rejection_requires_a_reason_and_notifies_owner_with_history(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $owner = User::factory()->owner()->create();
+        $company = Company::factory()->create(['user_id' => $owner->id]);
+        $machine = Machine::factory()->for($company)->pending()->create();
+
+        $this->actingAs($admin)
+            ->from(route('admin.machine-approvals', ['machine' => $machine->id]))
+            ->patch(route('admin.machines.reject', $machine), ['rejection_reason' => '   '])
+            ->assertRedirect(route('admin.machine-approvals', ['machine' => $machine->id]))
+            ->assertSessionHasErrors('rejection_reason', errorBag: 'machineApproval');
+
+        $this->assertSame(Machine::APPROVAL_PENDING, $machine->fresh()->approval_status);
+        $this->assertSame(0, $owner->notifications()->count());
+
+        $this->patch(route('admin.machines.reject', $machine), ['rejection_reason' => 'Machine dimensions missing'])
+            ->assertRedirect();
+
+        $this->assertSame('Machine dimensions missing', $machine->fresh()->rejection_reason);
+        $this->assertSame(1, $owner->notifications()->count());
+
+        $this->actingAs($owner)->patch(route('owner.machines.resubmit', $machine))->assertSessionHasNoErrors();
+        $history = $machine->fresh()->rejection_history;
+        $this->assertCount(1, $history);
+        $this->assertSame('Machine dimensions missing', $history[0]['rejection_reason']);
+        $this->assertSame($admin->id, $history[0]['rejected_by']);
+        $this->assertNotEmpty($history[0]['rejected_at']);
+        $this->assertNotEmpty($history[0]['resubmitted_at']);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.machines.reject', $machine), ['rejection_reason' => 'Photos unclear'])
+            ->assertRedirect();
+        $this->actingAs($owner)->patch(route('owner.machines.resubmit', $machine))->assertSessionHasNoErrors();
+        $this->assertCount(2, $machine->fresh()->rejection_history);
+        $this->assertSame('Photos unclear', $machine->fresh()->rejection_history[1]['rejection_reason']);
+    }
+
     public function test_owner_and_buyer_cannot_approve_or_reject_machine(): void
     {
         $owner = User::factory()->owner()->create();

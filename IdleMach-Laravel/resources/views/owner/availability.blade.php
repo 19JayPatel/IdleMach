@@ -365,7 +365,7 @@
                                 @if ($exception->exception_type === 'closed')
                                   <span class="text-muted">Full day</span>
                                 @else
-                                  {{ \Illuminate\Support\Str::of($exception->start_time)->substr(0, 5) }} &ndash; {{ \Illuminate\Support\Str::of($exception->end_time)->substr(0, 5) }}
+                                  {{ \App\Support\BookingTime::display($exception->start_time) }} &ndash; {{ \App\Support\BookingTime::display($exception->end_time) }}
                                 @endif
                               </td>
                               <td>{{ $exception->reason ?: '&mdash;' }}</td>
@@ -579,7 +579,7 @@
                             @endphp
                             <tr>
                               <td>{{ $reserved->reserved_date?->format('d M Y') }}</td>
-                              <td>{{ \Illuminate\Support\Str::of($reserved->start_time)->substr(0, 5) }} &ndash; {{ \Illuminate\Support\Str::of($reserved->end_time)->substr(0, 5) }}</td>
+                              <td>{{ \App\Support\BookingTime::display($reserved->start_time) }} &ndash; {{ \App\Support\BookingTime::display($reserved->end_time) }}</td>
                               <td><span class="status-badge status-active">{{ ucfirst($reserved->status) }}</span></td>
                               <td>{{ $reserved->reason ?: '&mdash;' }}</td>
                               <td>
@@ -726,6 +726,7 @@
               if (!enabled) {
                 input.value = "";
               }
+              input.dispatchEvent(new Event("time-refresh"));
             });
             if (label) {
               label.textContent = enabled ? "Available" : "Unavailable";
@@ -764,6 +765,7 @@
               if (closed) {
                 start.value = "";
               }
+              start.dispatchEvent(new Event("time-refresh"));
             }
             if (end) {
               end.disabled = closed;
@@ -771,6 +773,7 @@
               if (closed) {
                 end.value = "";
               }
+              end.dispatchEvent(new Event("time-refresh"));
             }
           }
 

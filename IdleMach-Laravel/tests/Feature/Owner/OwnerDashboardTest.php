@@ -178,7 +178,7 @@ class OwnerDashboardTest extends TestCase
             ->assertSee('id="stat-owner-pending-requests">1</p>', false)
             ->assertSee('id="stat-owner-completed-bookings">1</p>', false)
             ->assertSeeText('Not available')
-            ->assertSeeText('Capacity calculation is not available yet.')
+            ->assertSeeText('No scheduled hours for bookable machines this week.')
             ->assertSeeText('Accepted and confirmed (no payment required)')
             ->assertSeeText('4.0 / 5 average')
             ->assertSeeText('BK-DASH-COMPLETED')

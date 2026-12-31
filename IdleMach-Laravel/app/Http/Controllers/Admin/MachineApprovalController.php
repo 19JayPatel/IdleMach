@@ -88,7 +88,7 @@ class MachineApprovalController extends Controller
                 'rejection_reason' => null,
                 // Operational status intentionally unchanged.
             ])->save();
-            $locked->company->user->notify(new MachineApprovalActivity($locked, 'Your machine listing was approved.'));
+            $locked->company->user?->notify(new MachineApprovalActivity($locked, 'Your machine listing was approved.'));
         });
 
         return redirect()
@@ -122,7 +122,7 @@ class MachineApprovalController extends Controller
                 'approved_at' => null,
                 // Operational status intentionally unchanged.
             ])->save();
-            $locked->company->user->notify(new MachineApprovalActivity($locked, 'Your machine listing was rejected. View the reason in machine details.'));
+            $locked->company->user?->notify(new MachineApprovalActivity($locked, 'Your machine listing was rejected. View the reason in machine details.'));
         });
 
         return redirect()

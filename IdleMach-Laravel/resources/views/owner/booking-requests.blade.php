@@ -70,7 +70,7 @@
                     'in_progress' => 'status-in-progress',
                     'completed' => 'status-completed',
                     'rejected' => 'status-rejected',
-                    'cancelled' => 'status-cancelled',
+                    'cancelled', 'expired' => 'status-cancelled',
                     default => 'status-pending',
                   };
                   $displayStatus = $booking->displayStatusLabel();
@@ -89,7 +89,7 @@
                     <span class="d-block table-cell-subtext">{{ $booking->machine?->machine_code }}</span>
                   </td>
                   <td>{{ $booking->required_date?->format('d M Y') }}</td>
-                  <td>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} – {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</td>
+                  <td>{{ \App\Support\BookingTime::display($booking->start_time) }} – {{ \App\Support\BookingTime::display($booking->end_time) }}</td>
                   <td>{{ rtrim(rtrim(number_format((float) $booking->required_hours, 2, '.', ''), '0'), '.') }} hours</td>
                   <td>Rs. {{ number_format((float) $booking->total_amount, 2) }}</td>
                   <td>

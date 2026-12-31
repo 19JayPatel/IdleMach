@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Machine;
+use App\Services\BookingAvailabilityService;
+use App\Support\BookingTime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -68,17 +70,33 @@ class DashboardController extends Controller
         $reviewCount = (clone $reviewsQuery)->count();
         $averageRating = $reviewCount > 0 ? round((float) (clone $reviewsQuery)->avg('rating'), 1) : null;
 
-        // No documented capacity calculation is implemented; show an honest unavailable state.
-        $scheduleAvailable = false;
-        $weeklyScheduleMinutes = 0;
+        $week = BookingTime::today()->startOfWeek(1);
+        $range = [$week->toDateString(), $week->addWeek()->toDateString()];
+        $availability = app(BookingAvailabilityService::class);
+        $rows = (clone $machineQuery)->bookable()->with([
+            'weeklySchedules' => fn ($q) => $q->where('is_active', true),
+            'availabilityExceptions' => fn ($q) => $q->where('exception_date', '>=', $range[0])->where('exception_date', '<', $range[1]),
+            'reservedPeriods' => fn ($q) => $q->where('reserved_date', '>=', $range[0])->where('reserved_date', '<', $range[1]),
+            'bookings' => fn ($q) => $q->where('required_date', '>=', $range[0])->where('required_date', '<', $range[1])
+                ->select('machine_id', 'required_date', 'start_time', 'end_time', 'status'),
+        ])->get(['id', 'name'])->map(fn ($machine) => ['name' => $machine->name] + $availability->weeklyCapacity($machine, $week));
+        $scheduleAvailable = $rows->sum('scheduled') > 0;
+        $weeklyScheduleMinutes = (int) floor($rows->sum('available') / 60);
+        $total = ['name' => 'All bookable machines'];
+        foreach (['scheduled', 'unavailable', 'booked', 'available'] as $key) {
+            $total[$key] = $rows->sum($key);
+        }
 
         $recentActivities = $this->activities($companyId);
 
         return view('owner.dashboard', [
             'company' => $company,
+            'capacityRows' => $rows->prepend($total),
+            'week' => $week,
             'totalMachines' => $totalMachines,
             'pendingMachines' => $pendingMachines,
             'activeBookableMachines' => $activeBookableMachines,
+            'expiredCount' => (int) ($statusCounts[Booking::STATUS_EXPIRED] ?? 0),
             'pendingBookingRequests' => $pendingBookingRequests,
             'confirmedBookings' => $confirmedBookings,
             'acceptedBookings' => $confirmedBookings,

@@ -48,8 +48,7 @@
           <p class="page-hero-note">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <span
-              >Accounts, live listings, bookings, payments, and reviews are
-              not connected.</span
+              >Owners list spare capacity. Buyers can request time and review completed work.</span
             >
           </p>
         </div>
@@ -80,9 +79,7 @@
             <p class="page-panel-note">
               <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
               <span
-                >The platform is designed around the documented order of
-                listing, request, owner acceptance, payment, work, and
-                review.</span
+                >Administrators review listings before buyers can request machine time.</span
               >
             </p>
           </aside>
@@ -153,8 +150,7 @@
               <div>
                 <h3>Both sides follow one workflow</h3>
                 <p>
-                  A request moves through owner acceptance, payment, work,
-                  completion, and review in the documented order.
+                  Owners confirm requests, track work and ask buyers to verify completion.
                 </p>
               </div>
             </li>
@@ -258,7 +254,7 @@
             </li>
             <li>
               <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-              <span>Monitor bookings, payments, and platform activity.</span>
+              <span>Monitor bookings, reviews and platform activity.</span>
             </li>
           </ul>
         </article>
@@ -285,9 +281,7 @@
           A clear sequence from listing to review.
         </h2>
         <p class="lead">
-          Every booking follows the same documented path. Availability is
-          checked before a request, the owner decides before payment, and
-          successful payment confirms the booking.
+          Availability is checked when a buyer requests time and again when the owner confirms the booking.
         </p>
       </div>
 
@@ -306,15 +300,15 @@
         </li>
         <li>
           <span class="flow-dot">04</span>
-          <span class="flow-label">Accept</span>
+          <span class="flow-label">Review</span>
         </li>
         <li>
           <span class="flow-dot">05</span>
-          <span class="flow-label">Pay</span>
+          <span class="flow-label">Accept</span>
         </li>
         <li>
           <span class="flow-dot">06</span>
-          <span class="flow-label">Book</span>
+          <span class="flow-label">Confirm</span>
         </li>
         <li>
           <span class="flow-dot">07</span>
@@ -395,8 +389,7 @@
               <div>
                 <h3>Owner-controlled booking decisions</h3>
                 <p>
-                  Owners decide which booking requests to accept. No request
-                  moves to payment without that decision.
+                  Owners decide which booking requests to accept. Unanswered requests expire after 24 hours.
                 </p>
               </div>
             </div>
@@ -407,8 +400,7 @@
               <div>
                 <h3>Structured booking workflow</h3>
                 <p>
-                  Request, acceptance, payment, confirmation, work,
-                  completion, and review stay in the documented order.
+                  Both parties can follow a booking from the initial request through completion and review.
                 </p>
               </div>
             </div>

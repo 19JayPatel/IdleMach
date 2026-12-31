@@ -283,7 +283,7 @@ class BookingController extends Controller
                 foreach ($documents as $index => $document) {
                     $this->documentStorage->attach($booking, $document, $paths[$index]);
                 }
-                $lockedMachine->company->user->notify(new BookingActivity($booking, 'A buyer submitted a booking request.'));
+                $lockedMachine->company->user?->notify(new BookingActivity($booking, 'A buyer submitted a booking request.'));
 
                 return $booking;
             }, 3);
@@ -322,6 +322,9 @@ class BookingController extends Controller
                 $locked = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
                 Gate::authorize('cancel', $locked);
 
+                if ($locked->isOverdue()) {
+                    throw ValidationException::withMessages(['booking' => 'This booking request has expired.']);
+                }
                 if ($locked->status !== Booking::STATUS_PENDING) {
                     throw ValidationException::withMessages(['booking' => 'Only pending booking requests can be cancelled.']);
                 }
@@ -335,7 +338,7 @@ class BookingController extends Controller
                 $locked->cancelled_at = now();
                 $locked->cancelled_by = $buyer->getKey();
                 $locked->save();
-                $locked->machine->company->user->notify(new BookingActivity($locked, 'The buyer cancelled the booking request.'));
+                $locked->machine->company->user?->notify(new BookingActivity($locked, 'The buyer cancelled the booking request.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -365,7 +368,7 @@ class BookingController extends Controller
                 $locked->status = Booking::STATUS_COMPLETED;
                 $locked->completion_confirmed_at = now();
                 $locked->save();
-                $locked->machine->company->user->notify(new BookingActivity($locked, 'The buyer confirmed completion.'));
+                $locked->machine->company->user?->notify(new BookingActivity($locked, 'The buyer confirmed completion.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);

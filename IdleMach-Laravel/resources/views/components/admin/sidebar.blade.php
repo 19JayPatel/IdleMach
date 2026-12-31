@@ -41,6 +41,15 @@
           <ul class="dashboard-nav-list">
             <li class="dashboard-nav-item">
               <a
+                class="dashboard-nav-link {{ request()->routeIs('admin.enquiries*') ? 'active' : '' }}"
+                href="{{ route('admin.enquiries') }}"
+                @if(request()->routeIs('admin.enquiries*')) aria-current="page" @endif>
+                <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+                Enquiries ({{ \App\Models\Enquiry::where('status', 'pending')->count() }} unread)
+              </a>
+            </li>
+            <li class="dashboard-nav-item">
+              <a
                 class="dashboard-nav-link {{ request()->routeIs('admin.users') ? 'active' : '' }}"
                 href="{{ route('admin.users') }}"
                 @if(request()->routeIs('admin.users')) aria-current="page" @endif>

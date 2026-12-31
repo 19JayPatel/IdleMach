@@ -78,7 +78,7 @@
                 <td>{{ $booking->machine?->name ?? '-' }}<div class="table-cell-subtext">{{ $booking->machine?->machine_code }}</div></td>
                 <td>{{ $booking->buyer?->name ?? '-' }}<div class="table-cell-subtext">{{ $booking->buyer?->email }}</div></td>
                 <td>{{ $booking->machine?->company?->user?->name ?? '-' }}<div class="table-cell-subtext">{{ $booking->machine?->company?->company_name }}</div></td>
-                <td>{{ $booking->required_date?->format('d M Y') ?? '-' }}<div class="table-cell-subtext">{{ $booking->start_time }} - {{ $booking->end_time }}</div></td>
+                <td>{{ $booking->required_date?->format('d M Y') ?? '-' }}<div class="table-cell-subtext">{{ \App\Support\BookingTime::display($booking->start_time) }} - {{ \App\Support\BookingTime::display($booking->end_time) }}</div></td>
                 <td>&#8377;{{ number_format((float)$booking->total_amount, 2) }}<div class="table-cell-subtext">Estimate</div></td>
                 <td><span class="status-badge {{ $badge }}">{{ $display }}</span></td>
                 <td class="small">

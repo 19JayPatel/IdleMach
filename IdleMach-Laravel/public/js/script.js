@@ -292,59 +292,6 @@
     });
   }
 
-  /* ------------------------------------------------------------------------
-     Contact page form
-     Local validation only. The prototype form is not connected to a live
-     messaging system, so nothing is submitted, stored, or delivered.
-     ------------------------------------------------------------------------ */
-  var contactForm = document.getElementById("contact-form");
-  if (contactForm) {
-    var contactSuccess = document.getElementById("contact-form-success");
-
-    /* Prototype form: prevent navigation. Field validation is shared. */
-    contactForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-    });
-
-    contactForm.addEventListener(window.IdleMachFormValidation.VALID_EVENT, function () {
-      if (contactSuccess) {
-        contactSuccess.hidden = false;
-        contactSuccess.focus();
-      }
-
-      showPreviewNotice(
-        "The form passed local validation, but no message was sent or stored."
-      );
-    });
-
-    contactForm.addEventListener(window.IdleMachFormValidation.INVALID_EVENT, function () {
-      if (contactSuccess) {
-        contactSuccess.hidden = true;
-      }
-
-      showPreviewNotice(
-        "Please correct the highlighted fields. Nothing was sent or stored."
-      );
-    });
-
-    var hideContactSuccess = function (event) {
-      if (event.target.matches("input, select, textarea") && contactSuccess) {
-        contactSuccess.hidden = true;
-      }
-    };
-
-    contactForm.addEventListener("input", hideContactSuccess);
-    contactForm.addEventListener("change", hideContactSuccess);
-
-    contactForm.addEventListener("reset", function () {
-      window.setTimeout(function () {
-        if (contactSuccess) {
-          contactSuccess.hidden = true;
-        }
-        hideToast();
-      }, 0);
-    });
-  }
 
   /* ------------------------------------------------------------------------
      Admin Dashboard Prototype (Phase 3.1)

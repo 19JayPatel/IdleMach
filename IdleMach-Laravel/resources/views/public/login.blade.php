@@ -36,6 +36,9 @@
           </p>
         </div>
 
+        @if(session('status'))
+          <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
         <form
           class="auth-form"
           id="login-form"
@@ -72,13 +75,7 @@
           <div class="auth-field">
             <div class="auth-label-row">
               <label class="form-label form-required" for="login-password">Password</label>
-              <button
-                class="auth-inline-link"
-                type="button"
-                data-preview-action
-                data-preview-message="If the email address matches an account, password reset instructions will be sent shortly.">
-                Forgot password?
-              </button>
+              <a class="auth-inline-link" href="{{ route('password.request') }}">Forgot password?</a>
             </div>
 
             <div class="auth-input auth-password">

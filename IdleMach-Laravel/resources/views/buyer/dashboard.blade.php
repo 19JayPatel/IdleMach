@@ -178,7 +178,7 @@
               <span class="shortcut-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
               <span class="shortcut-info">
                 <span class="shortcut-title d-block">Booking Requests</span>
-                <span class="shortcut-meta d-block">{{ $totalBookings }} total &middot; {{ $pendingCount }} pending</span>
+                <span class="shortcut-meta d-block">{{ $totalBookings }} total &middot; {{ $pendingCount }} pending &middot; {{ $expiredCount }} expired</span>
               </span>
               <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
             </a>

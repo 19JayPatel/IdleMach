@@ -2,7 +2,7 @@
 
 @section('title', 'How It Works — IdleMach')
 
-@section('meta_description', 'See how IdleMach connects machine owners with unused manufacturing capacity to buyers: listing review, discovery, booking requests, owner acceptance, payment, work completion, and reviews.')
+@section('meta_description', 'Learn how to list a machine, request available hours, confirm a booking and review completed work.')
 
 @section('content')
   <!-- Page introduction -->
@@ -22,9 +22,7 @@
           <p class="lead hiw-intro">
             IdleMach is a manufacturing-capacity marketplace. Machine owners
             list the hours their machines are not using. Buyers find a
-            suitable machine and request the work. The owner decides first,
-            payment follows acceptance, and a booking is confirmed only
-            after payment succeeds.
+            suitable machine and request the work. Owner acceptance confirms the booking.
           </p>
 
           <p class="hiw-tagline">
@@ -48,8 +46,7 @@
           <p class="hiw-prototype-note">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <span
-              >This page explains the intended workflow. Accounts, listings,
-              bookings, payments, and reviews are not connected.</span
+              >Unanswered requests expire after 24 hours, releasing the reserved time.</span
             >
           </p>
         </div>
@@ -252,7 +249,7 @@
         </h2>
         <p class="lead">
           Buyers see the machine, rate, capacity, and availability before
-          sending a request. Payment only follows owner acceptance.
+          sending a request. The owner reviews your work details.
         </p>
       </div>
 
@@ -303,18 +300,16 @@
                 <h3>Wait for Owner Acceptance</h3>
                 <p>
                   The Machine Owner reviews the request and accepts or
-                  rejects it. A rejected request does not proceed to payment
-                  or work.
+                  rejects it. A rejected request releases the time slot.
                 </p>
               </div>
             </li>
             <li>
               <span class="hiw-step-number">06</span>
               <div class="hiw-step-body">
-                <h3>Complete Payment</h3>
+                <h3>Check confirmation</h3>
                 <p>
-                  If the request is accepted, payment takes place next. The
-                  booking is confirmed only after successful payment.
+                  You receive a notification when the owner confirms the booking.
                 </p>
               </div>
             </li>
@@ -343,18 +338,18 @@
 
         <div class="col-lg-5">
           <aside class="hiw-aside" aria-labelledby="buyer-timing-title">
-            <p class="eyebrow">Payment timing</p>
+            <p class="eyebrow">Booking timeline</p>
             <h3 id="buyer-timing-title">
-              Acceptance comes first. Confirmation comes after payment.
+              The owner has 24 hours to respond.
             </h3>
             <ol class="hiw-mini-flow">
               <li>
                 <span>01</span>
-                <span>Owner accepts the request</span>
+                <span>Buyer requests available time</span>
               </li>
               <li>
                 <span>02</span>
-                <span>Buyer completes payment</span>
+                <span>Owner accepts the request</span>
               </li>
               <li>
                 <span>03</span>
@@ -362,8 +357,7 @@
               </li>
             </ol>
             <p class="hiw-aside-note">
-              A rejected request does not move to payment or work. A booking
-              is never shown as confirmed before successful payment.
+              Cancelled, rejected and expired requests release the time slot.
             </p>
             <a class="btn-im btn-im-secondary" href="{{ url('/machines') }}">
               Explore Machines
@@ -388,7 +382,7 @@
         </h2>
         <p class="lead">
           This is the intended sequence for every booking. It keeps
-          availability, owner approval, payment, and completion in the
+          availability, owner approval, confirmation and completion in the
           correct order.
         </p>
       </div>
@@ -408,15 +402,15 @@
         </li>
         <li>
           <span class="flow-dot">04</span>
-          <span class="flow-label">Accept</span>
+          <span class="flow-label">Review</span>
         </li>
         <li>
           <span class="flow-dot">05</span>
-          <span class="flow-label">Pay</span>
+          <span class="flow-label">Accept</span>
         </li>
         <li>
           <span class="flow-dot">06</span>
-          <span class="flow-label">Book</span>
+          <span class="flow-label">Confirm</span>
         </li>
         <li>
           <span class="flow-dot">07</span>
@@ -455,20 +449,18 @@
           <li class="hiw-rule">
             <i class="fa-solid fa-user-check" aria-hidden="true"></i>
             <div>
-              <h4>Accept before pay</h4>
+              <h4>Review the request</h4>
               <p>
-                The Machine Owner accepts or rejects the request before any
-                payment step begins.
+                The owner reviews the work and available time before accepting.
               </p>
             </div>
           </li>
           <li class="hiw-rule">
             <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
             <div>
-              <h4>Pay before confirmation</h4>
+              <h4>Change a confirmed time</h4>
               <p>
-                A booking is confirmed only after successful payment is
-                recorded. Pending or failed payment does not confirm it.
+                Before the scheduled start, buyers can propose another time. The original booking stands until the owner accepts the change.
               </p>
             </div>
           </li>
@@ -510,7 +502,7 @@
           <p class="lead">
             Submitted machine listings are reviewed by an admin before they
             can appear in the marketplace. Admins also monitor bookings,
-            payments, and reviews according to their permissions.
+            enquiries and reviews according to their permissions.
           </p>
           <p>
             Admin review is a listing and platform check. It is not a
@@ -553,7 +545,7 @@
                 <div>
                   <h4>Platform activity</h4>
                   <p>
-                    Monitor bookings, payments, and reviews as platform
+                    Monitor bookings, enquiries and reviews as platform
                     records progress.
                   </p>
                 </div>

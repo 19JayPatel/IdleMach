@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Machine;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Concerns\CreatesUsersWithRoles;
 use Tests\TestCase;
@@ -71,6 +72,29 @@ class OwnerMachineManagementTest extends TestCase
         ])->save();
 
         return $booking;
+    }
+
+    public function test_corrected_listing_becomes_public_only_after_review_and_activation(): void
+    {
+        [$owner] = $this->ownerWithCompany();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($owner)->post(route('owner.machines.store'), $this->validMachinePayload())->assertSessionHasNoErrors();
+        $machine = Machine::sole();
+        $public = route('machines.show', $machine);
+        $reason = 'Please specify spindle speed';
+        $this->actingAs($admin)->patch(route('admin.machines.reject', $machine), ['rejection_reason' => $reason])->assertSessionHasNoErrors();
+        $this->assertSame(1, $owner->notifications()->count());
+        $this->actingAs($owner)->get(route('owner.machines.show', $machine))->assertSee($reason);
+        $this->patch(route('owner.machines.update', $machine), $this->validMachinePayload(['description' => 'Spindle speed 5000 RPM']))->assertSessionHasNoErrors();
+        $this->patch(route('owner.machines.resubmit', $machine))->assertSessionHasNoErrors();
+        $this->assertSame('pending', $machine->refresh()->approval_status);
+        $this->get($public)->assertNotFound();
+        $this->actingAs($admin)->patch(route('admin.machines.approve', $machine))->assertSessionHasNoErrors();
+        $this->actingAs($owner)->patch(route('owner.machines.operational-status.update', $machine), ['operational_status' => 'active'])->assertSessionHasNoErrors();
+        $this->assertSame($reason, $machine->refresh()->rejection_history[0]['rejection_reason']);
+        auth()->logout();
+        $this->get($public)->assertOk()->assertSee('Spindle speed 5000 RPM');
+        $this->get('/machines')->assertOk()->assertSee($machine->name);
     }
 
     public function test_owner_sees_only_machines_owned_by_their_company(): void
@@ -555,7 +579,7 @@ class OwnerMachineManagementTest extends TestCase
         [$owner, $company] = $this->ownerWithCompany();
         $machine = Machine::factory()->for($company)->create();
 
-        \Illuminate\Support\Facades\DB::table('machine_images')->insert([
+        DB::table('machine_images')->insert([
             'machine_id' => $machine->id,
             'image_path' => 'machines/test.png',
             'is_primary' => true,
@@ -563,7 +587,7 @@ class OwnerMachineManagementTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \Illuminate\Support\Facades\DB::table('machine_specifications')->insert([
+        DB::table('machine_specifications')->insert([
             'machine_id' => $machine->id,
             'specification_name' => 'Capacity',
             'specification_value' => '10 ton',
@@ -572,7 +596,7 @@ class OwnerMachineManagementTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \Illuminate\Support\Facades\DB::table('machine_weekly_schedules')->insert([
+        DB::table('machine_weekly_schedules')->insert([
             'machine_id' => $machine->id,
             'day_of_week' => 1,
             'start_time' => '09:00:00',
@@ -581,7 +605,7 @@ class OwnerMachineManagementTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \Illuminate\Support\Facades\DB::table('machine_availability_exceptions')->insert([
+        DB::table('machine_availability_exceptions')->insert([
             'machine_id' => $machine->id,
             'exception_date' => '2026-12-20',
             'exception_type' => 'closed',
@@ -591,7 +615,7 @@ class OwnerMachineManagementTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \Illuminate\Support\Facades\DB::table('machine_reserved_periods')->insert([
+        DB::table('machine_reserved_periods')->insert([
             'machine_id' => $machine->id,
             'reserved_date' => '2026-12-20',
             'start_time' => '09:00:00',

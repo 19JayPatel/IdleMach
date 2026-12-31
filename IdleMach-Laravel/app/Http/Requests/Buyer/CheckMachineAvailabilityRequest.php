@@ -38,6 +38,14 @@ class CheckMachineAvailabilityRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'start_time.date_format' => 'Select a valid start time.',
+            'end_time.date_format' => 'Select a valid end time.',
+        ];
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {

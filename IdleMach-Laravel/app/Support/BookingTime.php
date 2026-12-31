@@ -13,6 +13,18 @@ use Carbon\CarbonImmutable;
  */
 final class BookingTime
 {
+    /** Format a local schedule value without applying a timezone conversion. */
+    public static function display(?string $time): string
+    {
+        if (! preg_match('/^([01][0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9])?$/D', $time ?? '', $parts)) {
+            return '';
+        }
+
+        $hour = (int) $parts[1];
+
+        return sprintf('%02d:%s %s', $hour % 12 ?: 12, $parts[2], $hour < 12 ? 'AM' : 'PM');
+    }
+
     public static function timezone(): string
     {
         return (string) config('app.booking_timezone');

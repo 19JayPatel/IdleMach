@@ -42,6 +42,9 @@
       </form>
 
       @if ($selectedMachine)
+        @foreach($selectedMachine->rejection_history ?? [] as $entry)
+          <p class="alert alert-warning">Previous rejection · {{ !empty($entry['rejected_at']) ? \Carbon\Carbon::parse($entry['rejected_at'])->format('d M Y, h:i A T') : '-' }} · {{ $entry['rejection_reason'] }}</p>
+        @endforeach
         @php $sm = $selectedMachine; $img = $sm->images->firstWhere('is_primary', true) ?? $sm->images->first(); @endphp
         <div class="dashboard-card mb-4 border" id="machine-review">
           <div class="dashboard-card-header">
@@ -101,7 +104,7 @@
                 @if($sm->weeklySchedules->isEmpty())
                   <p class="text-muted small mb-0">No schedule configured.</p>
                 @else
-                  <ul class="small mb-0">@foreach($sm->weeklySchedules as $ws) @php $day=[1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun'][$ws->day_of_week] ?? $ws->day_of_week; @endphp <li>{{ $day }}: {{ $ws->is_active ? ($ws->start_time.' - '.$ws->end_time) : 'Closed' }}</li>@endforeach</ul>
+                  <ul class="small mb-0">@foreach($sm->weeklySchedules as $ws) @php $day=[1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun'][$ws->day_of_week] ?? $ws->day_of_week; @endphp <li>{{ $day }}: {{ $ws->is_active ? (\App\Support\BookingTime::display($ws->start_time).' - '.\App\Support\BookingTime::display($ws->end_time)) : 'Closed' }}</li>@endforeach</ul>
                 @endif
               </div>
               <div class="col-md-6">
@@ -111,7 +114,7 @@
                 @else
                   <ul class="small mb-0">
                     @foreach($sm->availabilityExceptions->take(5) as $ex)<li>Exception: {{ $ex->exception_date?->format('d M Y') }} ({{ ucfirst(str_replace('_',' ',$ex->exception_type)) }})</li>@endforeach
-                    @foreach($sm->reservedPeriods->take(5) as $rp)<li>Reserved: {{ $rp->reserved_date?->format('d M Y') }} {{ $rp->start_time }}-{{ $rp->end_time }}</li>@endforeach
+                    @foreach($sm->reservedPeriods->take(5) as $rp)<li>Reserved: {{ $rp->reserved_date?->format('d M Y') }} {{ \App\Support\BookingTime::display($rp->start_time) }}-{{ \App\Support\BookingTime::display($rp->end_time) }}</li>@endforeach
                   </ul>
                 @endif
               </div>
@@ -133,8 +136,9 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="return_search" value="{{ $search }}">
-                    <label class="form-label" for="rejection-reason">Rejection reason (optional)</label>
-                    <textarea class="form-control mb-2" id="rejection-reason" name="rejection_reason" rows="3" maxlength="1000" placeholder="Explain what needs to be fixed">{{ old('rejection_reason') }}</textarea>
+                    <label class="form-label form-required" for="rejection-reason">Rejection reason</label>
+                    <textarea class="form-control mb-2 @error('rejection_reason', 'machineApproval') is-invalid @enderror" id="rejection-reason" name="rejection_reason" rows="3" maxlength="1000" required placeholder="Explain what needs to be fixed">{{ old('rejection_reason') }}</textarea>
+                    @error('rejection_reason', 'machineApproval') <div class="invalid-feedback d-block mb-2" role="alert">{{ $message }}</div> @enderror
                     <button class="btn-im btn-im-danger" type="submit"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Reject machine</button>
                   </form>
                 </div>

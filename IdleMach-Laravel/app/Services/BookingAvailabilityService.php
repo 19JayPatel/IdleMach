@@ -6,15 +6,11 @@ use App\Models\Booking;
 use App\Models\Machine;
 use App\Models\MachineAvailabilityException;
 use App\Models\MachineReservedPeriod;
-use App\Models\MachineWeeklySchedule;
-use App\Models\User;
 use App\Support\BookingTime;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 
 class BookingAvailabilityService
 {
-
     /** @var list<string> */
     public const BINDING_BOOKING_STATUSES = Booking::BINDING_STATUSES;
 
@@ -148,6 +144,19 @@ class BookingAvailabilityService
         }
         $schedules = $scheduleQuery->get(['start_time', 'end_time']);
 
+        $exceptionQuery = $machine->availabilityExceptions()->where('exception_date', '>=', $date->toDateString())
+            ->where('exception_date', '<', $date->addDay()->toDateString())
+            ->orderBy('id');
+        if ($lockForCheck) {
+            $exceptionQuery->lockForUpdate();
+        }
+        $exceptions = $exceptionQuery->get(['exception_type', 'start_time', 'end_time']);
+
+        return $this->scheduleIntervals($schedules, $exceptions);
+    }
+
+    private function scheduleIntervals(iterable $schedules, iterable $exceptions): array
+    {
         $intervals = [];
         foreach ($schedules as $row) {
             $s = $this->normalizeTime($row->start_time);
@@ -158,12 +167,6 @@ class BookingAvailabilityService
             $intervals[] = [$this->toSeconds($s), $this->toSeconds($e)];
         }
         $intervals = $this->mergeIntervals($intervals);
-
-        $exceptionQuery = $machine->availabilityExceptions()->whereDate('exception_date', $date->toDateString());
-        if ($lockForCheck) {
-            $exceptionQuery->lockForUpdate();
-        }
-        $exceptions = $exceptionQuery->get(['exception_type', 'start_time', 'end_time']);
 
         // Apply exceptions. If multiple exist (shouldn't per controller), apply deterministically by id order already not guaranteed;
         // but controller prevents duplicates. Handle all anyway.
@@ -187,10 +190,53 @@ class BookingAvailabilityService
         return $intervals;
     }
 
+    /** Return disjoint capacity categories in seconds, with downtime taking precedence. */
+    public function weeklyCapacity(Machine $machine, CarbonImmutable $week): array
+    {
+        $scheduled = $unavailable = $booked = $available = 0;
+        $duration = static fn ($ranges) => array_sum(array_column($ranges, 1)) - array_sum(array_column($ranges, 0));
+        for ($day = 1; $day <= 7; $day++) {
+            $date = $week->addDays($day - 1)->toDateString();
+            $shifts = $machine->weeklySchedules->where('is_active', true)->where('day_of_week', $day);
+            $exceptions = $machine->availabilityExceptions->filter(fn ($e) => $e->exception_date->toDateString() === $date)
+                ->sortBy('id')->values();
+            $base = $this->scheduleIntervals($shifts, $exceptions->whereIn('exception_type', [
+                MachineAvailabilityException::TYPE_REPLACE_HOURS, MachineAvailabilityException::TYPE_ADDITIONAL_HOURS,
+            ]));
+            $open = $this->scheduleIntervals($shifts, $exceptions);
+            $scheduled += $duration($base);
+            foreach ($machine->reservedPeriods as $period) {
+                if ($period->status === 'active' && $period->reserved_date->toDateString() === $date) {
+                    $open = $this->removeWindow($open, $period);
+                }
+            }
+            $net = $duration($open);
+            $unavailable += max(0, $duration($base) - $net);
+            foreach ($machine->bookings as $booking) {
+                if ($booking->required_date->toDateString() === $date && $this->isBindingStatus($booking->status)) {
+                    $open = $this->removeWindow($open, $booking);
+                }
+            }
+            $booked += $net - $duration($open);
+            $available += $duration($open);
+        }
+
+        return compact('scheduled', 'unavailable', 'booked', 'available');
+    }
+
+    private function removeWindow(array $ranges, Booking|MachineReservedPeriod $row): array
+    {
+        $start = $this->toSeconds($this->normalizeTime($row->start_time));
+        $end = $this->toSeconds($this->normalizeTime($row->end_time));
+
+        return $start === null || $end === null ? [] : $this->subtractIntervals($ranges, $start, $end);
+    }
+
     private function conflictsWithReservedPeriod(Machine $machine, string $date, string $start, string $end, bool $lockForCheck): bool
     {
         $query = $machine->reservedPeriods()
-            ->whereDate('reserved_date', $date)
+            ->where('reserved_date', '>=', $date)
+            ->where('reserved_date', '<', BookingTime::parseDate($date)->addDay()->toDateString())
             ->where('status', 'active');
         if ($lockForCheck) {
             $query->lockForUpdate();
@@ -213,7 +259,8 @@ class BookingAvailabilityService
 
     private function conflictsWithBooking(Machine $machine, string $date, string $start, string $end, ?int $ignoreBookingId, bool $lockForCheck): bool
     {
-        $query = $machine->bookings()->whereDate('required_date', $date);
+        $query = $machine->bookings()->where('required_date', '>=', $date)
+            ->where('required_date', '<', BookingTime::parseDate($date)->addDay()->toDateString());
         if ($ignoreBookingId !== null) {
             $query->whereKeyNot($ignoreBookingId);
         }
@@ -256,6 +303,7 @@ class BookingAvailabilityService
         foreach ($clean as [$s, $e]) {
             if ($merged === [] || $s > $merged[array_key_last($merged)][1]) {
                 $merged[] = [$s, $e];
+
                 continue;
             }
             $last = array_key_last($merged);
@@ -278,6 +326,7 @@ class BookingAvailabilityService
         foreach ($this->mergeIntervals($intervals) as [$s, $e]) {
             if ($cutEnd <= $s || $cutStart >= $e) {
                 $out[] = [$s, $e];
+
                 continue;
             }
             if ($cutStart > $s) {

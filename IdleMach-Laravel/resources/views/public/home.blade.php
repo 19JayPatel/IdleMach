@@ -204,7 +204,7 @@
       <ol class="process-rail" aria-label="Core booking sequence">
         <li><span class="process-number">01</span>List capacity</li>
         <li><span class="process-number">02</span>Request work</li>
-        <li><span class="process-number">03</span>Accept and pay</li>
+        <li><span class="process-number">03</span>Confirm booking</li>
         <li><span class="process-number">04</span>Complete and review</li>
       </ol>
 
@@ -247,10 +247,9 @@
               <li>
                 <span class="journey-number">03</span>
                 <div>
-                  <h4>Confirm after payment</h4>
+                  <h4>Confirm the work</h4>
                   <p>
-                    Payment is requested after you accept, and the booking
-                    is confirmed after it succeeds.
+                    Accepting a request confirms the booking and notifies the buyer.
                   </p>
                 </div>
               </li>
@@ -313,10 +312,9 @@
               <li>
                 <span class="journey-number">03</span>
                 <div>
-                  <h4>Pay after acceptance</h4>
+                  <h4>Check the response</h4>
                   <p>
-                    The owner accepts first. Payment is requested only after
-                    that decision.
+                    The owner has 24 hours to respond. Unanswered requests expire.
                   </p>
                 </div>
               </li>
@@ -325,8 +323,7 @@
                 <div>
                   <h4>Book and track</h4>
                   <p>
-                    The booking is confirmed after successful payment, with
-                    the work tracked to completion.
+                    Track confirmed work and confirm completion when it is finished.
                   </p>
                 </div>
               </li>
@@ -343,10 +340,7 @@
       <div class="im-alert im-alert-info mt-4" role="note">
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <div>
-          <strong>Intended workflow.</strong>
-          Owner acceptance comes before payment, and a booking is confirmed
-          only after payment succeeds. Accounts, payments, and bookings are
-          not connected.
+          <strong>Booking confirmation.</strong> The owner confirms the booking by accepting your request.
         </div>
       </div>
     </div>
@@ -408,8 +402,7 @@
             <li>
               <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
               <span
-                >Accept a request before payment is requested from the
-                buyer.</span
+                >Review the schedule before accepting a request.</span
               >
             </li>
             <li>
@@ -436,7 +429,7 @@
 
           <p class="section-footnote">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            Account registration and listing management are not connected.
+            Listings appear in the marketplace after administrator approval.
           </p>
         </div>
       </div>
@@ -458,8 +451,7 @@
           </h2>
           <p class="lead">
             Search approved machine listings by process, location, and
-            availability. Send the work details, then pay only after the
-            owner accepts.
+            availability. Send your work details for the owner to review.
           </p>
 
           <ul class="check-list feature-list">
@@ -486,8 +478,7 @@
             <li>
               <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
               <span
-                >Pay after acceptance and track the booking to
-                completion.</span
+                >Track confirmed work through completion.</span
               >
             </li>
           </ul>
@@ -504,7 +495,7 @@
 
           <p class="section-footnote">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            Booking requests and payments are not connected.
+            You can cancel a pending request before the owner accepts.
           </p>
         </div>
 
@@ -618,8 +609,7 @@
               <div>
                 <h3>The sequence is explicit</h3>
                 <p>
-                  Owner acceptance comes before payment; booking
-                  confirmation follows successful payment.
+                  Owner acceptance confirms the booking. Both parties can track progress.
                 </p>
               </div>
             </div>

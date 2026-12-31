@@ -122,6 +122,9 @@ class BookingRequestController extends Controller
                 $locked->setRelation('machine', $machine);
 
                 Gate::authorize('accept', $locked);
+                if ($locked->isOverdue()) {
+                    throw ValidationException::withMessages(['booking' => 'This booking request has expired.']);
+                }
 
                 if ($locked->status !== Booking::STATUS_PENDING) {
                     throw ValidationException::withMessages(['booking' => 'Only pending booking requests can be accepted.']);
@@ -166,7 +169,7 @@ class BookingRequestController extends Controller
                 $locked->cancelled_by = null;
                 $locked->cancellation_reason = null;
                 $locked->save();
-                $buyer->notify(new BookingActivity($locked, 'The owner accepted and confirmed your booking.'));
+                $buyer?->notify(new BookingActivity($locked, 'The owner accepted and confirmed your booking.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -185,6 +188,9 @@ class BookingRequestController extends Controller
                 $locked = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
                 $locked->loadMissing('machine');
                 Gate::authorize('reject', $locked);
+                if ($locked->isOverdue()) {
+                    throw ValidationException::withMessages(['booking' => 'This booking request has expired.']);
+                }
 
                 if ($locked->status !== Booking::STATUS_PENDING) {
                     throw ValidationException::withMessages(['booking' => 'Only pending booking requests can be rejected.']);
@@ -200,7 +206,7 @@ class BookingRequestController extends Controller
                 $locked->cancelled_by = $owner->getKey();
                 $locked->cancellation_reason = (string) $request->validated('rejection_reason');
                 $locked->save();
-                $locked->buyer->notify(new BookingActivity($locked, 'The owner rejected your booking request.'));
+                $locked->buyer?->notify(new BookingActivity($locked, 'The owner rejected your booking request.'));
             }, 3);
         } catch (QueryException|\PDOException $e) {
             $this->handleConcurrency($e);
@@ -235,7 +241,7 @@ class BookingRequestController extends Controller
             $locked->status = Booking::STATUS_IN_PROGRESS;
             $locked->work_started_at = now();
             $locked->save();
-            $locked->buyer->notify(new BookingActivity($locked, 'The owner started work.'));
+            $locked->buyer?->notify(new BookingActivity($locked, 'The owner started work.'));
         }, 3);
 
         return back()->with('booking_status', 'Work started.');
@@ -261,7 +267,7 @@ class BookingRequestController extends Controller
 
             $locked->work_completed_at = now();
             $locked->save();
-            $locked->buyer->notify(new BookingActivity($locked, 'The owner finished work. Please confirm completion.'));
+            $locked->buyer?->notify(new BookingActivity($locked, 'The owner finished work. Please confirm completion.'));
         }, 3);
 
         return back()->with('booking_status', 'Work marked as finished. Waiting for buyer confirmation.');

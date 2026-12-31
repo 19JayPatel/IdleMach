@@ -106,9 +106,9 @@ class UpdateMachineWeeklyScheduleRequest extends FormRequest
             'schedule.*.is_available.required' => 'Select whether this day is available.',
             'schedule.*.is_available.boolean' => 'The availability value for this day is invalid.',
             'schedule.*.start_time.required_if' => 'Start time is required when the day is available.',
-            'schedule.*.start_time.date_format' => 'Start time must be a valid time (HH:MM).',
+            'schedule.*.start_time.date_format' => 'Start time must be a valid time.',
             'schedule.*.end_time.required_if' => 'End time is required when the day is available.',
-            'schedule.*.end_time.date_format' => 'End time must be a valid time (HH:MM).',
+            'schedule.*.end_time.date_format' => 'End time must be a valid time.',
         ];
     }
 

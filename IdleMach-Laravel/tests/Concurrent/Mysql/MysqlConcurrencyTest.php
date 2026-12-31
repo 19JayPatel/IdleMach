@@ -11,8 +11,10 @@ use App\Models\MachineAvailabilityException;
 use App\Models\MachineReservedPeriod;
 use App\Models\User;
 use App\Support\BookingTime;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concurrent\Mysql\Support\ConcurrencyRunner;
 use Tests\Concurrent\Mysql\Support\MysqlEnvironmentGuard;
 use Tests\TestCase;
@@ -295,6 +297,58 @@ class MysqlConcurrencyTest extends TestCase
         $this->assertSame(1, Booking::query()->where('machine_id', $fixture['machine']->id)->count());
     }
 
+    #[TestWith(['accept', 'confirmed', 1])]
+    #[TestWith(['accept-cancel', 'confirmed|cancelled', 1])]
+    #[TestWith(['cancel', 'cancelled', 1])]
+    #[TestWith(['expire', 'expired', 2])]
+    #[TestWith(['reschedule', 'confirmed', 2])]
+    #[TestWith(['duplicate', 'pending', 1])]
+    public function test_competing_actions(string $action, string $expected, int $alerts): void
+    {
+        $fixture = $this->createFixture();
+        $buyer = $fixture['buyers'][0];
+        $owner = $fixture['owner'];
+        $machine = $fixture['machine'];
+        $date = $fixture['date'];
+        $op = $this->bookingOperation('a', $buyer, $machine, $date, '10:00', '11:00');
+        if ($action !== 'duplicate') {
+            $booking = $this->createExistingBooking($machine, $buyer, $date, $action === 'reschedule' ? 'confirmed' : 'pending');
+            if ($action === 'expire') {
+                $booking->forceFill(['created_at' => now()->subDays(2)])->save();
+            }
+            $route = match ($action) {
+                'cancel' => 'buyer.booking-requests.cancel',
+                'reschedule' => 'buyer.reschedule',
+                default => 'owner.booking-requests.accept',
+            };
+            $op = [
+                'kind' => in_array($action, ['expire', 'accept-cancel'], true) ? 'accept' : $action,
+                'user_id' => in_array($action, ['cancel', 'reschedule']) ? $buyer->id : $owner->id,
+                'uri' => $this->routePath(route($route, $booking)),
+                'method' => $action === 'reschedule' ? 'POST' : 'PATCH',
+                'payload' => $action === 'reschedule' ? $this->bookingPayload($date, '12:00', '13:00') : [],
+            ];
+        }
+        $second = $op;
+        if ($action === 'accept-cancel') {
+            $second['kind'] = 'cancel';
+            $second['user_id'] = $buyer->id;
+            $second['uri'] = $this->routePath(route('buyer.booking-requests.cancel', $booking));
+        }
+        if ($action === 'expire') {
+            $second['kind'] = 'expire';
+        }
+        $results = $this->runWorkers($action, ['a' => $op, 'b' => $second]);
+        $this->assertExactlyOneSuccess($results, $action);
+        foreach ($results as $entry) {
+            $this->assertLessThan(500, $entry['result']['status']);
+        }
+        $saved = $machine->bookings()->sole();
+        $this->assertContains($saved->status, explode('|', $expected));
+        $this->assertSame($action === 'reschedule', $saved->proposal !== null);
+        $this->assertSame($alerts, $buyer->notifications()->count() + $owner->notifications()->count());
+    }
+
     public function test_unknown_booking_status_remains_conservatively_binding(): void
     {
         $fixture = $this->createFixture();
@@ -452,7 +506,7 @@ class MysqlConcurrencyTest extends TestCase
 
     private function createExistingBooking(Machine $machine, User $buyer, string $date, string $status): Booking
     {
-        $booking = new Booking();
+        $booking = new Booking;
         $booking->machine_id = $machine->id;
         $booking->buyer_id = $buyer->id;
         $booking->booking_number = 'BK-CC-'.strtoupper(Str::random(12));
@@ -647,7 +701,7 @@ class MysqlConcurrencyTest extends TestCase
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Booking>  $bookings
+     * @param  Collection<int, Booking>  $bookings
      */
     private function assertNoBindingOverlap($bookings): void
     {
@@ -735,6 +789,7 @@ class MysqlConcurrencyTest extends TestCase
 
     private function deleteHarnessRecords(): void
     {
+        DB::table('notifications')->where('notifiable_type', User::class)->whereIn('notifiable_id', $this->userIds)->delete();
         $bookingIds = DB::table('bookings')
             ->whereIn('machine_id', $this->machineIds)
             ->pluck('id')
@@ -776,6 +831,7 @@ class MysqlConcurrencyTest extends TestCase
         foreach ($items as $item) {
             if ($item->isDir()) {
                 rmdir($item->getPathname());
+
                 continue;
             }
 

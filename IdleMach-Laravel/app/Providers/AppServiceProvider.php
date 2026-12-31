@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Booking;
+use App\Models\User;
 use App\Policies\BookingPolicy;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +32,13 @@ class AppServiceProvider extends ServiceProvider
         // default Tailwind pagination renders unstyled, oversized SVGs here, so
         // use the Bootstrap 5 template already used by the marketplace lists.
         Paginator::useBootstrapFive();
+
+        ResetPassword::createUrlUsing(
+            static fn (User $user, string $token): string => rtrim(config('app.url'), '/').route('password.reset', [
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ], false)
+        );
 
         Gate::policy(Booking::class, BookingPolicy::class);
 

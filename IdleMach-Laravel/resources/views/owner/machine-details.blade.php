@@ -7,6 +7,15 @@
 @section('page_title', 'Machine Details')
 
 @section('content')
+  @if($machine->approval_status === 'rejected')
+    <form class="alert alert-warning" action="{{ route('owner.machines.resubmit', $machine) }}" method="post">
+      @csrf @method('PATCH')
+      <p>Rejected · {{ $machine->rejection_reason ?: 'No reason supplied.' }}</p>
+      @if($errors->any()) <p role="alert">{{ $errors->first() }}</p> @endif
+      <a class="btn-im btn-im-outline" href="{{ route('owner.machines.edit', $machine) }}">Edit listing</a>
+      <button class="btn-im btn-im-primary">Resubmit for Approval</button>
+    </form>
+  @endif
           <div class="dashboard-header">
             <div>
               <p class="eyebrow">My business</p>
@@ -164,9 +173,9 @@
                 <dt class="col-sm-4">Approval decision</dt>
                 <dd class="col-sm-8">
                   @if($machine->approval_status === \App\Models\Machine::APPROVAL_APPROVED)
-                    Approved {{ $machine->approved_at?->format('d M Y, H:i') ?? '—' }}
+                    Approved {{ $machine->approved_at?->format('d M Y, h:i A') ?? '—' }}
                   @elseif($machine->approval_status === \App\Models\Machine::APPROVAL_REJECTED)
-                    Rejected {{ $machine->rejected_at?->format('d M Y, H:i') ?? '—' }}
+                    Rejected {{ $machine->rejected_at?->format('d M Y, h:i A') ?? '—' }}
                   @else
                     Pending admin review
                   @endif
@@ -178,7 +187,7 @@
                 @endif
 
                 <dt class="col-sm-4">Last updated</dt>
-                <dd class="col-sm-8 mb-0">{{ $machine->updated_at?->format('d M Y, H:i') }}</dd>
+                <dd class="col-sm-8 mb-0">{{ $machine->updated_at?->format('d M Y, h:i A') }}</dd>
               </dl>
             </div>
             <div class="dashboard-card-footer">

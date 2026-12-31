@@ -52,6 +52,7 @@
       defer
     ></script>
     <script src="{{ asset('js/form-validation.js') }}" defer></script>
+    <script src="{{ asset('js/time-picker.js') }}" defer></script>
     <script src="{{ asset('js/script.js') }}" defer></script>
 
     @stack('scripts')

@@ -12,12 +12,14 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BookingDocumentController;
 use App\Http\Controllers\Buyer\BookingController as BuyerBookingController;
 use App\Http\Controllers\Buyer\DashboardController as BuyerDashboardController;
 use App\Http\Controllers\Buyer\ReviewController as BuyerReviewController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\MachineAvailabilityExceptionController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\MachineImageController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\Owner\BookingRequestController as OwnerBookingRequestCo
 use App\Http\Controllers\Owner\DashboardController as OwnerDashboardController;
 use App\Http\Controllers\Owner\ReviewController as OwnerReviewController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RescheduleController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,7 @@ Route::get('/about', function () {
 Route::get('/contact', function () {
     return view('public.contact');
 })->name('contact');
+Route::post('/contact', [EnquiryController::class, 'store'])->middleware('throttle:5,1,enquiry')->name('contact.store');
 
 Route::get('/how-it-works', function () {
     return view('public.how-it-works');
@@ -58,6 +62,13 @@ Route::get('/machine-images/{machine}/{image}', [MachineImageController::class, 
     ->whereNumber(['machine', 'image'])
     ->name('machine-images.show');
 
+Route::middleware('guest')->group(function () {
+    Route::view('/forgot-password', 'public.recovery')->name('password.request');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'send'])->middleware('throttle:5,1,recovery-link')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordRecoveryController::class, 'update'])->middleware('throttle:5,1,recovery-reset')->name('password.update');
+});
+
 Route::get('/login', function () {
     return view('public.login');
 })->name('login');
@@ -66,7 +77,7 @@ Route::get('/register', function () {
     return view('public.register');
 })->name('register');
 
-Route::post('/register', RegisterController::class)->name('register.store');
+Route::post('/register', RegisterController::class)->middleware('throttle:5,1,registration')->name('register.store');
 
 Route::post('/login', LoginController::class)->name('login.store');
 
@@ -98,6 +109,7 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
             ->whereNumber('machine')
             ->name('machines.edit');
 
+        Route::patch('/machines/{machine}/resubmit', [MachineController::class, 'resubmit'])->whereNumber('machine')->name('machines.resubmit');
         Route::patch('/machines/{machine}', [MachineController::class, 'update'])
             ->whereNumber('machine')
             ->name('machines.update');
@@ -167,6 +179,8 @@ Route::middleware(['auth', 'role:'.User::ROLE_OWNER])
             ->name('machines.operational-status.update');
 
         Route::get('/booking-requests', [OwnerBookingRequestController::class, 'index'])->name('booking-requests');
+        Route::patch('/booking-requests/{booking}/reschedule/{proposal}', [RescheduleController::class, 'decide'])
+            ->whereNumber('booking')->whereUuid('proposal')->name('reschedule');
         Route::get('/booking-requests/{booking}', [OwnerBookingRequestController::class, 'show'])
             ->whereNumber('booking')
             ->name('booking-requests.show');
@@ -227,6 +241,8 @@ Route::middleware(['auth', 'role:'.User::ROLE_BUYER])
         Route::post('/machines/{machine}/availability-check', [BuyerBookingController::class, 'checkAvailability'])
             ->whereNumber('machine')
             ->name('machines.availability-check');
+        Route::post('/booking-requests/{booking}/reschedule', [RescheduleController::class, 'store'])
+            ->whereNumber('booking')->name('reschedule');
         Route::get('/booking-requests/{booking}', [BuyerBookingController::class, 'show'])
             ->whereNumber('booking')
             ->name('booking-requests.show');
@@ -268,6 +284,9 @@ Route::middleware(['auth', 'role:'.User::ROLE_ADMIN])
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+        Route::get('/enquiries', [EnquiryController::class, 'index'])->name('enquiries');
+        Route::get('/enquiries/{enquiry}', [EnquiryController::class, 'show'])->whereNumber('enquiry')->name('enquiries.show');
+        Route::patch('/enquiries/{enquiry}', [EnquiryController::class, 'update'])->whereNumber('enquiry')->name('enquiries.update');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users');
         Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])

@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -220,5 +221,19 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseCount('companies', $initialCompanyCount);
         $this->assertDatabaseMissing('users', ['email' => $email]);
         $this->assertDatabaseMissing('companies', ['email' => $email]);
+    }
+
+    public function test_registration_is_throttled_after_five_attempts_per_minute(): void
+    {
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post(route('register.store'), $this->payload(['email' => 'throttle'.$i.'@example.com']))
+                ->assertRedirect();
+            Auth::logout();
+        }
+
+        $this->post(route('register.store'), $this->payload(['email' => 'throttle6@example.com']))
+            ->assertStatus(429);
+
+        $this->assertDatabaseMissing('users', ['email' => 'throttle6@example.com']);
     }
 }

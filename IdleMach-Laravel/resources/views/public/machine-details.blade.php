@@ -111,7 +111,7 @@
               <dl class="detail-spec-list">
                 @forelse ($machine->weeklySchedules as $slot)
                   <div><dt>{{ \App\Models\MachineWeeklySchedule::DAY_NAMES[$slot->day_of_week] }}</dt>
-                    <dd>{{ substr($slot->start_time, 0, 5) }} – {{ substr($slot->end_time, 0, 5) }}</dd></div>
+                    <dd>{{ \App\Support\BookingTime::display($slot->start_time) }} – {{ \App\Support\BookingTime::display($slot->end_time) }}</dd></div>
                 @empty
                   <div><dt>Hours</dt><dd>No weekly hours published</dd></div>
                 @endforelse
@@ -119,12 +119,12 @@
               @foreach ($machine->availabilityExceptions as $change)
                 <p>{{ $change->exception_date->toDateString() }} – {{ ucfirst(str_replace('_', ' ', $change->exception_type)) }}
                   @if ($change->start_time)
-                    {{ substr($change->start_time, 0, 5) }} – {{ substr($change->end_time, 0, 5) }}
+                    {{ \App\Support\BookingTime::display($change->start_time) }} – {{ \App\Support\BookingTime::display($change->end_time) }}
                   @endif
                 </p>
               @endforeach
               @foreach ($machine->reservedPeriods as $period)
-                <p>{{ $period->reserved_date->toDateString() }} – Reserved {{ substr($period->start_time, 0, 5) }} – {{ substr($period->end_time, 0, 5) }}</p>
+                <p>{{ $period->reserved_date->toDateString() }} – Reserved {{ \App\Support\BookingTime::display($period->start_time) }} – {{ \App\Support\BookingTime::display($period->end_time) }}</p>
               @endforeach
             </div>
           </section>
@@ -234,7 +234,7 @@
                       <button type="submit" class="btn-im btn-im-primary" id="booking-submit-btn">
                         Submit booking request
                       </button>
-                      <p class="small text-muted mt-2 mb-0">Pending booking requests reserve the requested time slot until the owner accepts or rejects the request, or the buyer cancels it. Accepted requests are confirmed immediately without online payment.</p>
+                      <p class="small text-muted mt-2 mb-0">Pending booking requests reserve the requested time slot until the owner accepts or rejects the request, the buyer cancels it, or 24 hours pass without a response. Accepted requests are confirmed immediately without online payment.</p>
                     </div>
                   </div>
                 </form>

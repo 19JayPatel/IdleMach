@@ -1,6 +1,7 @@
 @php
   $adminPageTitle = match (true) {
       request()->routeIs('admin.dashboard') => 'Dashboard',
+      request()->routeIs('admin.enquiries*') => 'Contact enquiries',
       request()->routeIs('admin.users') => 'User Management',
       request()->routeIs('admin.machines') => 'Machine Management',
       request()->routeIs('admin.machine-approvals') => 'Machine Approval',
@@ -60,7 +61,7 @@
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
               >
-                <span class="topbar-avatar-small" aria-hidden="true">AD</span>
+                <span class="topbar-avatar-small" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                 <span class="d-none d-md-inline">Admin</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">

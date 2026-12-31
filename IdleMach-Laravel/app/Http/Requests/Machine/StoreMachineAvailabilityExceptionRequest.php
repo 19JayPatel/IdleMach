@@ -119,10 +119,10 @@ class StoreMachineAvailabilityExceptionRequest extends FormRequest
             'exception_type.required' => 'Select an exception type.',
             'exception_type.in' => 'The selected exception type is invalid.',
             'start_time.required' => 'Start time is required for this exception type.',
-            'start_time.date_format' => 'Start time must be a valid time (HH:MM).',
+            'start_time.date_format' => 'Start time must be a valid time.',
             'start_time.prohibited' => 'Start time must not be provided for a closed/full-day exception.',
             'end_time.required' => 'End time is required for this exception type.',
-            'end_time.date_format' => 'End time must be a valid time (HH:MM).',
+            'end_time.date_format' => 'End time must be a valid time.',
             'end_time.prohibited' => 'End time must not be provided for a closed/full-day exception.',
             'reason.max' => 'The reason may not be greater than 2000 characters.',
         ];

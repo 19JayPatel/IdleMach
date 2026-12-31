@@ -171,6 +171,32 @@ class MachineController extends Controller
         ]);
     }
 
+    public function resubmit(Request $request, Machine $machine): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $machine) {
+            $locked = Machine::lockForUpdate()->findOrFail($machine->id);
+            $this->authorizeMachine($request, $locked, 'update');
+            if ($locked->approval_status !== Machine::APPROVAL_REJECTED) {
+                throw ValidationException::withMessages(['approval_status' => 'Only rejected machines can be resubmitted.']);
+            }
+
+            validator($locked->only(self::EDITABLE_FIELDS), (new UpdateMachineRequest)->rules())->validate();
+            $history = $locked->rejection_history ?? [];
+            $history[] = $locked->only(['rejected_at', 'rejected_by', 'rejection_reason']) + ['resubmitted_at' => now()];
+            $locked->forceFill([
+                'rejection_history' => $history,
+                'approval_status' => Machine::APPROVAL_PENDING,
+                'rejected_at' => null,
+                'rejected_by' => null,
+                'rejection_reason' => null,
+            ])->save();
+            User::where('role', User::ROLE_ADMIN)->where('status', User::STATUS_ACTIVE)
+                ->eachById(fn (User $admin) => $admin->notify(new MachineApprovalActivity($locked, 'Resubmitted for approval.')));
+        }, 3);
+
+        return redirect()->route('owner.machines.show', $machine)->with('machine_status', 'Resubmitted for approval.');
+    }
+
     /**
      * Update only the editable details of the owner's machine.
      */

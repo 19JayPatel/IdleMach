@@ -49,7 +49,7 @@ class ReviewController extends Controller
                 $review->reviewer_id = $request->user()->id;
                 $review->reviewee_id = $owner->id;
                 $review->save();
-                $owner->notify(new BookingActivity($locked, 'The buyer submitted a review.'));
+                $owner?->notify(new BookingActivity($locked, 'The buyer submitted a review.'));
             }, 3);
         } catch (UniqueConstraintViolationException $e) {
             if ($booking->review()->exists()) {

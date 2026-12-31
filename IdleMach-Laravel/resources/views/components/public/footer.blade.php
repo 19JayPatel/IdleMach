@@ -40,8 +40,7 @@
       <div class="col-lg-4" id="contact">
         <h2 class="footer-heading">Contact</h2>
         <p class="footer-contact-note">
-          Official contact details will be published before launch. The
-          contact form is not connected to a live messaging system.
+          Send questions about listings, bookings or your account to our team.
         </p>
         <p class="footer-note">
           <a href="{{ url('/contact') }}">Contact IdleMach</a> or read the
